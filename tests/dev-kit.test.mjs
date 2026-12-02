@@ -421,6 +421,19 @@ describe('compose', () => {
     assert.ok(deny.includes('Bash(docker compose down*-v*)'));
     assert.ok(!allow.some((rule) => /^Bash\(docker compose \*\)$/.test(rule)), 'no blanket docker compose rule');
   });
+  test('scans every built image with Grype, the same way in both Docker jobs', () => {
+    const scan = (text) => text.slice(text.indexOf('      # Known vulnerabilities'), text.indexOf('exit "$status"'));
+    const compose = renderProject(['compose'], VARS);
+    const dirs = renderProject([], { ...VARS, DOCKER_DIRS: 'backend .' });
+    const plain = renderProject([], VARS);
+    for (const { files } of [compose, dirs]) {
+      assert.match(files.get('.github/workflows/ci.yml'), /--only-fixed --fail-on high/);
+      assert.match(files.get('.grype.yaml'), /^ignore: \[\]$/m);
+    }
+    assert.equal(scan(compose.files.get('.github/workflows/ci.yml')), scan(dirs.files.get('.github/workflows/ci.yml')));
+    assert.ok(compose.owned.has('.grype.yaml') && dirs.owned.has('.grype.yaml'));
+    assert.ok(!plain.files.has('.grype.yaml') && !plain.files.get('.github/workflows/ci.yml').includes('grype'));
+  });
   test('without compose the Compose parts stay out', () => {
     const { files } = renderProject(['ts'], { ...VARS, DOCKER_DIRS: 'backend' });
     assert.doesNotMatch(files.get('.github/workflows/ci.yml'), /docker compose/);

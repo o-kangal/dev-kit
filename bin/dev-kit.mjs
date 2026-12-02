@@ -204,7 +204,9 @@ export function renderProject(names, given, { settings = true, extras = {} } = {
     for (const path of filesUnder(root)) {
       // `when` in module.json renders a file only while its conditions hold: a variable that is set
       // or a module that is enabled, e.g. { ".prettierrc.json": "PRETTIER", "x.json": ["FUNCTIONS", "ts"] }.
-      if (path in mod.when && ![mod.when[path]].flat().every((name) => (/^[a-z]/.test(name) ? enabled.has(name) : vars[name] !== ''))) continue;
+      // Every condition in a list must hold; `|` inside one means either, e.g. "compose|DOCKER_DIRS".
+      const holds = (name) => (/^[a-z]/.test(name) ? enabled.has(name) : vars[name] !== '');
+      if (path in mod.when && ![mod.when[path]].flat().every((condition) => condition.split('|').some(holds))) continue;
       const target = targetPath(mod, path, enabled, vars);
       if (owner.has(target)) throw new KitError(`${target} comes from both ${owner.get(target)} and ${mod.name}.`);
       owner.set(target, mod.name);

@@ -19,3 +19,11 @@ Only the latest release (and `main`) receives security fixes.
 ## For maintainers
 
 Checks that run on every change: gitleaks (`gitleaks git --config .gitleaks.toml`), zizmor over the workflows, CodeQL{{#ts}}, `pnpm audit`{{/ts}}{{#rust}}, `cargo deny check`{{/rust}}.
+{{#compose}}
+Every image CI builds is scanned with Grype (`.grype.yaml`).
+{{/compose}}
+{{^compose}}
+{{#DOCKER_DIRS}}
+Every image CI builds is scanned with Grype (`.grype.yaml`).
+{{/DOCKER_DIRS}}
+{{/compose}}

@@ -2,6 +2,16 @@
   "$comment": "Every pin Dependabot cannot see: images, tools and seed packages written into templates and the kit's own workflows, and vendored third-party files. `text` is how the pin appears in each of `files` ({name}, {version}, {digest} are filled in). `node scripts/refresh-pins.mjs --check` reports newer releases; tests check that every pin in the tree is listed here and appears where it says. Action SHAs are not listed: the script reads them from the workflows. A vendored entry is { path (in this repository), repo (owner/name), upstreamPath, commit (full SHA), license, sha256 (treeHash in scripts/refresh-pins.mjs) }.",
   "pins": [
     {
+      "name": "docker.io/anchore/grype",
+      "version": "v0.122.1",
+      "digest": "sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c",
+      "source": "github:anchore/grype",
+      "text": "{name}:{version}@{digest}",
+      "files": [
+        "modules/core/files/.github/workflows/ci.yml"
+      ]
+    },
+    {
       "name": "docker.io/rhysd/actionlint",
       "version": "1.7.12",
       "digest": "sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667",
