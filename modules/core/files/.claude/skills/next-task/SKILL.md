@@ -20,6 +20,7 @@ TASKS.md is an ordered plan. Each task is sized to be done and verified in one s
 - A decision that comes up during the task and isn't listed (what a rule covers, how a value is defined, a schema change) goes to the user the same way. Record the answer as a new resolved Open Decision with its reason, naming the invariant it protects, and update SPEC.md when behaviour changes, so later tasks see why.
 - When a decision depends on prices, quotas or rate limits, fetch the provider's current pricing and limit pages at decision time and cite them. Don't rely on memory or on a summary page, which can be stale against the provider's own docs.
 - Check the "Dependency Graph & Critical Path" section. If a prerequisite of the chosen task isn't completed, stop and tell the user which one is missing.
+- Work on a new branch from an up-to-date `main`, as in "One pull request per task" in `docs/recipes.md`. If the previous task's pull request isn't merged yet, say so and wait: a branch on top of an unmerged one can't be squash-merged cleanly.
 
 ## 2. Load context, deliberately small
 
@@ -88,9 +89,9 @@ Change nothing else in TASKS.md, apart from recording Open Decisions (step 1) an
 
 A changed expected value (a count, an outline, a snapshot) looks like a weakened check unless the report says why it changed. List every one.
 
-Then propose a conventional commit message (`feat:`, `fix:`, `chore:`, `docs:`, `ci:`, …; summary line under 72 characters, body explaining why) and **wait for the user's approval**. Once approved: check `git status` and `git add -n .` for files that must not be committed (secrets, `.env`, build output), commit, and push. Then watch the runs of that commit until they pass, as in "Watching CI after a push" in `docs/recipes.md`, and report a failure instead of leaving it. Don't commit before approval, and don't start the next task.
+Then propose a conventional commit message (`feat:`, `fix:`, `chore:`, `docs:`, `ci:`, …; summary line under 72 characters, body explaining why) and **wait for the user's approval**. Once approved: check `git status` and `git add -n .` for files that must not be committed (secrets, `.env`, build output), commit, push the task's branch and open its pull request with the same subject and body. Watch the pull request's checks until they pass and report a failure instead of leaving it; then give the user the squash-merge command with the subject and body written out ("One pull request per task" in `docs/recipes.md`). The user merges. Don't commit before approval, and don't start the next task.
 
-`docs/recipes.md` also covers Dependabot PRs, Docker images, browser checks, rebasing without force-push, releases on a branch, and branch cleanup. Read the recipe before doing any of these.
+`docs/recipes.md` also covers Dependabot PRs, Docker images, browser checks, rebasing without force-push, one pull request per task, releases, and branch cleanup. Read the recipe before doing any of these.
 
 ## Facts in reports and docs
 

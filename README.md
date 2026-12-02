@@ -32,9 +32,9 @@ This kit makes that setup repeatable and keeps it current. Each lesson from a re
 | **Agent permissions** | `.claude/settings.json` from every module: source folders and the language's tools are allowed; reading secret files (`.env`, keys, `~/.ssh`, `~/.aws`), editing `AGENTS.md`, unpinned installs (`pnpm add`, `cargo add`, `uv add`), force-pushing and destructive commands are denied |
 | **CI** | One job per language (typecheck, lint, test, build, audit), Docker and Compose checks, gitleaks over the whole history, zizmor over the workflows, CodeQL for every language in use |
 | **Supply chain** | Exact dependency versions, a one-day minimum release age for npm and Python packages, GitHub Actions pinned to commit SHAs, Dependabot with cooldowns and ignore rules for runtime majors |
-| **Repository** | Rulesets for `main` (signed commits, linear history, no force-push or deletion) and for `v*` tags (signed, never moved or deleted), a script that applies and reads back every GitHub setting, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` |
+| **Repository** | Rulesets for `main` (changes only through squash-merged pull requests whose CI checks pass, no new high or critical CodeQL alert, signed commits, linear history, no force-push or deletion) and for `v*` tags (signed, never moved or deleted), a script that applies and reads back every GitHub setting, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` |
 | **Delivery** | Cloudflare Pages deploys with a check that the live site is exactly the build; Tauri releases with checked versions, checksums, provenance and AppImage update information |
-| **Recipes** | `docs/recipes.md`: watching CI after a push, Dependabot PR sequencing, rebasing without force-push, releases on a branch, browser checks for UI tasks, Docker and Compose rules |
+| **Recipes** | `docs/recipes.md`: watching CI after a push, Dependabot PR sequencing, rebasing without force-push, one pull request per task, releases, browser checks for UI tasks, Docker and Compose rules |
 
 ## How work flows
 
@@ -45,7 +45,7 @@ flowchart LR
     task --> verify["verify<br/>task checks + repo checks"]
     verify -->|fails| task
     verify --> approve{"owner approves<br/>the commit?"}
-    approve -->|yes| ship["signed commit, push,<br/>watch CI"]
+    approve -->|yes| ship["signed commit, pull request,<br/>owner squash-merges"]
     ship --> task
     update["/dev-kit update<br/>kit improvements"] -.-> plan
 ```
@@ -179,7 +179,9 @@ A new module is a new directory. Add a test case if it changes `ci.yml`, then ru
 
 1. `node scripts/refresh-pins.mjs --write` moves the action pins in `modules/` to the newest release of their major version that is at least a day old; Dependabot doesn't look inside templates. It also reports what else is behind in `pins.json`: images, tools, seed packages and vendored files. Update those by hand after reading the release notes or the upstream diff (an image with its new index digest from `docker buildx imagetools inspect`), and record the new version in `pins.json`. The Pins workflow runs the same check every Monday and fails, which sends an email, when something is behind.
 2. `node --test`, and actionlint over `node scripts/render-all.mjs rendered` (CI does both).
-3. Bump `VERSION`, date the `CHANGELOG.md` section, commit, and tag `vX.Y.Z`.
+3. Bump `VERSION` and date the `CHANGELOG.md` section in a `release/X.Y.Z` pull request; after it is merged and CI is green on `main`, tag the merged commit `vX.Y.Z`.
+
+Changes reach the kit's own `main` the way they reach a project's: one branch and pull request per change, squash-merged once CI passes. `.github/rulesets/main.json` is the kit's ruleset, applied with `gh api -X PUT repos/o-kangal/dev-kit/rulesets/<id> --input .github/rulesets/main.json`.
 
 ## License
 

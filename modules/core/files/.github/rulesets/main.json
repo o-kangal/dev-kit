@@ -22,6 +22,64 @@
     },
     {
       "type": "required_signatures"
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": false,
+        "allowed_merge_methods": [
+          "squash"
+        ]
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+{{#ts}}
+          { "context": "TypeScript (typecheck, lint, test, build, audit)", "integration_id": 15368 },
+{{/ts}}
+{{#rust}}
+          { "context": "Rust (fmt, clippy, test, cargo deny)", "integration_id": 15368 },
+{{/rust}}
+{{#python}}
+          { "context": "Python (ruff, mypy, pytest, pip-audit)", "integration_id": 15368 },
+{{/python}}
+{{#cloudflare-pages}}
+{{^ts}}
+          { "context": "Site ({{#BUILD_COMMAND}}build, {{/BUILD_COMMAND}}published files)", "integration_id": 15368 },
+{{/ts}}
+{{/cloudflare-pages}}
+{{#compose}}
+          { "context": "Docker images (Compose rules, build)", "integration_id": 15368 },
+{{/compose}}
+{{^compose}}
+{{#DOCKER_DIRS}}
+          { "context": "Docker images (build)", "integration_id": 15368 },
+{{/DOCKER_DIRS}}
+{{/compose}}
+          { "context": "Secret scan (gitleaks)", "integration_id": 15368 },
+          { "context": "Workflow audit (zizmor)", "integration_id": 15368 }
+        ]
+      }
+    },
+    {
+      "type": "code_scanning",
+      "parameters": {
+        "code_scanning_tools": [
+          {
+            "tool": "CodeQL",
+            "security_alerts_threshold": "high_or_higher",
+            "alerts_threshold": "none"
+          }
+        ]
+      }
     }
   ],
   "bypass_actors": []

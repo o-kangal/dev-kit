@@ -10,7 +10,7 @@
 
 ## Working rhythm
 - Plans live in the project's `TASKS.md`; work through them with the `next-task` skill, one task per run. Don't start the next task unasked.
-- After a task is verified: show the proposed conventional commit message and wait for my approval. Once approved, check `git status` / `git add -n .` for secrets and build output, commit, and push. Never commit mid-task or before approval.
+- Each task on its own branch from an up-to-date `main`. After it is verified: show the proposed conventional commit message and wait for my approval. Once approved, check `git status` / `git add -n .` for secrets and build output, commit, push the branch and open a pull request; watch its checks, then give me the squash-merge command. I merge. Never commit mid-task or before approval.
 - New repository, or one without `AGENTS.md` and `TASKS.md`: offer `/dev-kit init`. Project set up with an older kit (`.dev-kit.json`): mention `/dev-kit update` once.
 - Things that change state outside the repository (GitHub settings, secrets, DNS, cloud dashboards, publishing): write the exact command and let me run it with `!`, unless I ask you to.
 

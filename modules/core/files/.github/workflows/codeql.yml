@@ -1,4 +1,4 @@
-# CodeQL code scanning on every push, pull request and weekly.
+# CodeQL code scanning on every push, pull request and weekly, or by hand.
 name: CodeQL
 
 on:
@@ -7,6 +7,9 @@ on:
   pull_request:
   schedule:
     - cron: '23 4 * * 1'
+  # Once by hand after the repository goes public: the main ruleset blocks pull requests until
+  # CodeQL has results for main.
+  workflow_dispatch:
 
 permissions:
   contents: read
