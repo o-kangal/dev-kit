@@ -23,6 +23,7 @@
     "SECURITY.md",
     "CONTRIBUTING.md",
     ".gitleaks.toml",
-    ".gitignore"
+    ".gitignore",
+    "docs/github-settings.md"
   ]
 }

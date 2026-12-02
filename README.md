@@ -65,7 +65,7 @@ A module is added when a real project needs it, built from what that project nee
 | `rust` | CI job (fmt, clippy, test, cargo deny); `deny.toml`; Dependabot for Cargo |
 | `cloudflare-pages` | Deploy of `DIST_DIR` to Cloudflare Pages from CI after every check passes on `main`, with an optional `BUILD_COMMAND`; wrangler through `npx`, so no `package.json` is needed; a CI job that checks the published folder when there is no `ts`; a post-deploy check that the live page is exactly the built one; `docs/deploy.md` |
 
-Files a project rewrites after setup (`AGENTS.md`, `SPEC.md`, `TASKS.md`, `README.md`, …) are listed as `owned` in their `module.json`. `check` skips them unless you pass `--all`.
+Files a project rewrites after setup (`AGENTS.md`, `SPEC.md`, `TASKS.md`, `README.md`, …) are listed as `owned` in their `module.json`. `check` skips them unless you pass `--all`. It also counts, without listing, files that differ only in action pins (the commit SHA and tag comment Dependabot bumps); `--all` lists them too.
 
 A TypeScript package outside the repository root sets `TS_DIR` (for example `frontend`). The paths in `tsconfig.json`, `eslint.config.js` and the permissions follow it; the root holds a pnpm workspace whose scripts delegate to the package.
 

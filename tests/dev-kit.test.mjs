@@ -207,6 +207,39 @@ describe('init and check', () => {
     assert.ok(report.owned.includes('AGENTS.md'));
     assert.deepEqual(check(dir, { all: true, log: quiet }).differs.sort(), ['AGENTS.md', 'tsconfig.json']);
   });
+  test('a filled-in docs/github-settings.md is project-owned', () => {
+    const dir = join(scratch, 'settings-doc');
+    init(dir, { vars: VARS, log: quiet });
+    writeFileSync(join(dir, 'docs/github-settings.md'), `${readFileSync(join(dir, 'docs/github-settings.md'), 'utf8')}\n| Ruleset | applied 2026-01-01 |\n`);
+    const report = check(dir, { log: quiet });
+    assert.deepEqual(report.differs, []);
+    assert.ok(report.owned.includes('docs/github-settings.md'));
+    assert.deepEqual(check(dir, { all: true, log: quiet }).differs, ['docs/github-settings.md']);
+  });
+  test('workflows that differ only in action pins are current', () => {
+    const dir = join(scratch, 'pins');
+    init(dir, { modules: ['ts'], vars: VARS, log: quiet });
+    const path = join(dir, '.github/workflows/codeql.yml');
+    const template = readFileSync(path, 'utf8');
+    const bumped = template.replace(/(github\/codeql-action\/(?:init|analyze)@)[0-9a-f]{40} # v[\d.]+/g, `$1${'b'.repeat(40)} # v99.0.0`);
+    assert.notEqual(bumped, template, 'the template pins codeql-action');
+    writeFileSync(path, bumped);
+    const lines = [];
+    const report = check(dir, { log: (line) => lines.push(line) });
+    assert.deepEqual(report.differs, []);
+    assert.deepEqual(report.pins, ['.github/workflows/codeql.yml']);
+    assert.match(lines.at(-1), /1 differ only in action pins \(--all lists them\)/);
+    assert.ok(!lines.some((line) => line.startsWith('pins')), 'not listed without --all');
+    const all = [];
+    check(dir, { all: true, log: (line) => all.push(line) });
+    assert.ok(all.includes('pins     .github/workflows/codeql.yml (only action pins differ)'));
+    assert.ok(init(dir, { log: quiet }).same.includes('.github/workflows/codeql.yml'), 'init keeps the newer pins quietly');
+    assert.equal(readFileSync(path, 'utf8'), bumped);
+    writeFileSync(path, bumped.replace('queries: security-extended', 'queries: security-and-quality'));
+    const changed = check(dir, { log: quiet });
+    assert.deepEqual(changed.differs, ['.github/workflows/codeql.yml'], 'a real change next to a bumped pin is still reported');
+    assert.deepEqual(changed.pins, []);
+  });
   test('modules can be added and removed later', () => {
     const dir = join(scratch, 'grow');
     init(dir, { modules: [], vars: VARS, log: quiet });

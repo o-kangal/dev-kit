@@ -230,10 +230,22 @@ function parseVars(list) {
   return vars;
 }
 
+/**
+ * A workflow with its action pins taken out: the ref after `@` and the tag comment of each `uses:`
+ * line. Dependabot moves these pins in projects, so a file that differs from the template only
+ * there is current.
+ */
+function withoutPins(text) {
+  return text.replace(/^(\s*(?:-\s*)?uses:\s*['"]?[^\s'"#@]+@)[^\s'"#]+(['"]?)[ \t]*(?:#.*)?$/gm, '$1$2');
+}
+
+/** `missing`, `same`, `pins` (differs only in action pins) or `differs`. */
 function status(dir, path, content) {
   const target = join(dir, path);
   if (!existsSync(target)) return 'missing';
-  return readFileSync(target, 'utf8') === content ? 'same' : 'differs';
+  const current = readFileSync(target, 'utf8');
+  if (current === content) return 'same';
+  return withoutPins(current) === withoutPins(content) ? 'pins' : 'differs';
 }
 
 /**
@@ -264,7 +276,7 @@ export function init(dir, { modules = [], remove = [], vars = {}, dryRun = false
         mkdirSync(dirname(join(dir, path)), { recursive: true });
         writeFileSync(join(dir, path), content);
       }
-    } else (state === 'same' ? result.same : result.kept).push(path);
+    } else (state === 'differs' ? result.kept : result.same).push(path);
   }
   const declared = new Set(mods.flatMap((mod) => Object.keys(mod.vars)));
   const recorded = Object.fromEntries(Object.entries(given).filter(([key]) => declared.has(key)).sort());
@@ -288,13 +300,13 @@ export function init(dir, { modules = [], remove = [], vars = {}, dryRun = false
 /**
  * Compares a project with what the current kit would render for its manifest. Files a module
  * lists as `owned` (AGENTS.md, SPEC.md, …) are seeds the project rewrites, so they are only
- * compared with `all`.
+ * compared with `all`. Files that differ only in action pins are counted, and listed with `all`.
  */
 export function check(dir, { diff = false, all = false, log = console.log } = {}) {
   const manifest = readManifest(dir);
   if (!manifest) throw new KitError(`${join(dir, MANIFEST)} not found; run \`init\` first.`);
   const { files, owned, vars } = renderProject(manifest.modules, manifest.vars, { extras: projectExtras(manifest) });
-  const result = { same: [], differs: [], missing: [], owned: [], unlisted: unlistedActions(dir, JSON.parse(vars.ALLOWED_ACTIONS)) };
+  const result = { same: [], pins: [], differs: [], missing: [], owned: [], unlisted: unlistedActions(dir, JSON.parse(vars.ALLOWED_ACTIONS)) };
   const scratch = diff ? mkdtempSync(join(tmpdir(), 'dev-kit-')) : undefined;
   try {
     for (const [path, content] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
@@ -304,20 +316,20 @@ export function check(dir, { diff = false, all = false, log = console.log } = {}
         continue;
       }
       result[state].push(path);
-      if (state === 'same') continue;
-      log(`${state.padEnd(8)} ${path}`);
-      if (diff && state === 'differs') {
+      if (state === 'same' || (state === 'pins' && !all)) continue;
+      log(`${state.padEnd(8)} ${path}${state === 'pins' ? ' (only action pins differ)' : ''}`);
+      if (diff && state !== 'missing') {
         const rendered = join(scratch, path.replaceAll('/', '__'));
         writeFileSync(rendered, content);
         const { stdout } = spawnSync('git', ['diff', '--no-index', '--no-color', '--', join(dir, path), rendered], { encoding: 'utf8' });
-        log(stdout.replaceAll(rendered, `dev-kit/${path}`));
+        log(stdout.replaceAll(rendered, `/dev-kit/${path}`));
       }
     }
   } finally {
     if (scratch) rmSync(scratch, { recursive: true, force: true });
   }
   for (const { action, file } of result.unlisted) log(`unlisted ${action} in ${file} (add it to project.actions in ${MANIFEST}, then apply docs/github-settings.md)`);
-  log(`project at dev-kit ${manifest.version}, kit is ${VERSION}: ${result.same.length} unchanged, ${result.differs.length} differ, ${result.missing.length} missing, ${result.unlisted.length} unlisted actions, ${result.owned.length} project-owned not compared${all ? '' : ' (--all compares them)'}.`);
+  log(`project at dev-kit ${manifest.version}, kit is ${VERSION}: ${result.same.length} unchanged, ${result.differs.length} differ, ${result.pins.length} differ only in action pins${result.pins.length && !all ? ' (--all lists them)' : ''}, ${result.missing.length} missing, ${result.unlisted.length} unlisted actions, ${result.owned.length} project-owned not compared${all ? '' : ' (--all compares them)'}.`);
   return result;
 }
 

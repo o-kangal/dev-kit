@@ -2,6 +2,17 @@
 
 All notable changes to the kit. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Projects record the version they were set up with in `.dev-kit.json`; `/dev-kit update` reads this file from there.
 
+## [Unreleased]
+
+### Changed
+
+- `check` treats a file that differs from the template only in action pins (the `uses:` ref and its tag comment) as current, so Dependabot's pin bumps don't show up as differences. The summary counts these files; `--all` lists them, and `--diff --all` shows their diff. `init` keeps such files without reporting them.
+- `docs/github-settings.md` is project-owned: each project fills in its "Applied" table, so `check` no longer compares it. Template changes to it, including the allowed list after adding to `project.actions`, show up only with `check --all`.
+
+### Fixed
+
+- `check --diff` labels the template side `b/dev-kit/<path>` instead of `bdev-kit/<path>`.
+
 ## [0.2.0] - 2026-11-05
 
 ### Added

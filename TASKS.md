@@ -29,9 +29,10 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ## Open Decisions (resolve before the task named in each item)
-1. **How `check` treats action pin bumps (before Task 1):** ignore lines that differ only in an
-   action's SHA and tag comment, or compare against the newest pin? Recommendation: ignore
-   pin-only differences, and report them under `--all`.
+1. **How `check` treats action pin bumps (before Task 1):** ✅ Resolved 2026-12-02: a file that
+   differs only in action pins counts as current; the summary counts such files and `--all` lists
+   them. Comparing against the newest pin would need the network and would report every pin
+   Dependabot has not bumped yet. `update` never replaces a newer project pin with the kit's.
 2. **Where the recipes live (before Task 4):** inside `next-task/SKILL.md`, or a kit-managed
    `docs/recipes.md` that the skill points to? Recommendation: `docs/recipes.md`, so the skill stays short.
 3. **Docker image builds in CI (before Task 7):** a variable that adds a `docker build` job, or a
@@ -48,7 +49,7 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ## Ordered Task Breakdown
 
 ### Task 1: Quiet `check` after setup and Dependabot merges
-- **Status:** ⏳ Pending
+- **Status:** ✅ Completed (2026-12-02)
 - **Type:** Code
 - **Human Step:** None
 - **Read-Only Context Files:** `README.md`, `CHANGELOG.md`
@@ -327,6 +328,8 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
   - `CHANGELOG.md`, `VERSION`, `README.md`, pinned actions and tools (wrangler included)
 - **Step-by-Step Instructions:**
   1. Refresh pins with `scripts/refresh-pins.mjs`; update wrangler to a version at least a day old.
+     Move `node-version` in the templates and the kit's own CI from 24 to 26 (the current LTS;
+     confirm on the Node release schedule), following the Node-major checklist from Task 4.
   2. Date `[Unreleased]` as `[0.3.0]`, bump `VERSION`, check README's module list.
   3. Mark this plan's tasks complete; remove or archive this file after the release.
 - **Verification:** common verification; `git grep` for names of other projects returns nothing.

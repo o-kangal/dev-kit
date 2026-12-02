@@ -136,7 +136,7 @@ For a project that already has `.dev-kit.json`, when the stack changes (moving f
 
 1. Read the kit's `CHANGELOG.md` from the project's version (`.dev-kit.json`) to the kit's `VERSION` and summarize what changed.
 2. `node "$KIT/bin/dev-kit.mjs" check . --diff` shows every kit-managed file that differs from the new templates, and the missing ones.
-3. For each difference: **template change** (take it), **project customization** (keep it; permissions and actions move to `project` in `.dev-kit.json`), or both (merge by hand, keeping the project's additions). Go through the non-obvious ones with the user. Project-owned files (AGENTS.md, SPEC.md, TASKS.md, …) aren't compared; apply a structural change the CHANGELOG names to them by hand. Changes to `AGENTS.md` go to the user as a diff.
+3. For each difference: **template change** (take it), **project customization** (keep it; permissions and actions move to `project` in `.dev-kit.json`), or both (merge by hand, keeping the project's additions). Go through the non-obvious ones with the user. Project-owned files (AGENTS.md, SPEC.md, TASKS.md, …) aren't compared; apply a structural change the CHANGELOG names to them by hand. Changes to `AGENTS.md` go to the user as a diff. Files that differ only in action pins are counted, not listed; in any diff, keep the project's pin where it is newer than the kit's (Dependabot moved it), never take the kit's older one.
 4. `node "$KIT/bin/dev-kit.mjs" init .` creates missing files and records the new kit version.
 5. Verify as in init step 7, report, propose `chore: update dev-kit to <version>`, wait for approval.
 
