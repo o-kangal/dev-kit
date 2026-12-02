@@ -157,7 +157,8 @@ modules/<name>/         one directory per module
 skills/dev-kit/         the /dev-kit skill (init, add, remove, update, status)
 global/CLAUDE.md        preferences for every Claude Code session
 install.sh              links the skill and the preferences into ~/.claude
-scripts/                render every combination, refresh action pins
+scripts/                render every combination, refresh and check pins
+pins.json               pins Dependabot can't see: images, tools, seed packages, vendored files
 tests/                  node --test suites for the renderer and the installer
 ```
 
@@ -176,7 +177,7 @@ A new module is a new directory. Add a test case if it changes `ci.yml`, then ru
 
 ## Releasing
 
-1. `node scripts/refresh-pins.mjs --write` moves the action pins in `modules/` to the newest release of their major version. Dependabot doesn't look inside templates. Check the gitleaks and actionlint image pins and the wrangler version in `deploy.yml` by hand.
+1. `node scripts/refresh-pins.mjs --write` moves the action pins in `modules/` to the newest release of their major version that is at least a day old; Dependabot doesn't look inside templates. It also reports what else is behind in `pins.json`: images, tools, seed packages and vendored files. Update those by hand after reading the release notes or the upstream diff (an image with its new index digest from `docker buildx imagetools inspect`), and record the new version in `pins.json`. The Pins workflow runs the same check every Monday and fails, which sends an email, when something is behind.
 2. `node --test`, and actionlint over `node scripts/render-all.mjs rendered` (CI does both).
 3. Bump `VERSION`, date the `CHANGELOG.md` section, commit, and tag `vX.Y.Z`.
 

@@ -1,0 +1,81 @@
+{
+  "$comment": "Every pin Dependabot cannot see: images, tools and seed packages written into templates and the kit's own workflows, and vendored third-party files. `text` is how the pin appears in each of `files` ({name}, {version}, {digest} are filled in). `node scripts/refresh-pins.mjs --check` reports newer releases; tests check that every pin in the tree is listed here and appears where it says. Action SHAs are not listed: the script reads them from the workflows. A vendored entry is { path (in this repository), repo (owner/name), upstreamPath, commit (full SHA), license, sha256 (treeHash in scripts/refresh-pins.mjs) }.",
+  "pins": [
+    {
+      "name": "docker.io/rhysd/actionlint",
+      "version": "1.7.12",
+      "digest": "sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667",
+      "source": "github:rhysd/actionlint",
+      "text": "{name}:{version}@{digest}",
+      "files": [
+        ".github/workflows/ci.yml"
+      ]
+    },
+    {
+      "name": "docker.io/zricethezav/gitleaks",
+      "version": "v8.30.1",
+      "digest": "sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f",
+      "source": "github:gitleaks/gitleaks",
+      "text": "{name}:{version}@{digest}",
+      "files": [
+        ".github/workflows/ci.yml",
+        "modules/core/files/.github/workflows/ci.yml"
+      ]
+    },
+    {
+      "name": "uv",
+      "version": "0.13.10",
+      "source": "github:astral-sh/uv",
+      "text": "version: {version}",
+      "files": [
+        "modules/core/files/.github/workflows/ci.yml"
+      ]
+    },
+    {
+      "name": "wrangler",
+      "version": "4.170.0",
+      "source": "npm:wrangler",
+      "text": "{name}@{version}",
+      "files": [
+        "modules/cloudflare-pages/files/.github/workflows/deploy.yml"
+      ]
+    },
+    {
+      "name": "mypy",
+      "version": "2.4.1",
+      "source": "pypi:mypy",
+      "text": "\"{name}=={version}\"",
+      "files": [
+        "modules/python/files/pyproject.toml.template"
+      ]
+    },
+    {
+      "name": "pip-audit",
+      "version": "2.10.1",
+      "source": "pypi:pip-audit",
+      "text": "\"{name}=={version}\"",
+      "files": [
+        "modules/python/files/pyproject.toml.template"
+      ]
+    },
+    {
+      "name": "pytest",
+      "version": "9.2.0",
+      "source": "pypi:pytest",
+      "text": "\"{name}=={version}\"",
+      "files": [
+        "modules/python/files/pyproject.toml.template"
+      ]
+    },
+    {
+      "name": "ruff",
+      "version": "0.17.6",
+      "source": "pypi:ruff",
+      "text": "\"{name}=={version}\"",
+      "files": [
+        "modules/python/files/pyproject.toml.template"
+      ]
+    }
+  ],
+  "vendored": []
+}
