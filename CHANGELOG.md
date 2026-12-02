@@ -2,6 +2,12 @@
 
 All notable changes to the kit. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Projects record the version they were set up with in `.dev-kit.json`; `/dev-kit update` reads this file from there.
 
+## [Unreleased]
+
+### Added
+
+- `install.sh` started from a file manager ("Run as a Program") stays readable. When the file manager opens a terminal for it (GNOME Files does), the window no longer closes the moment the installer ends: it waits for Enter. When the file manager starts it without one, it reopens itself in the first terminal emulator found (Ptyxis, GNOME Console, GNOME Terminal, Konsole, Xfce Terminal, xterm) and waits there; with none installed, a desktop notification (`notify-send`) says to run it from a terminal. It never reopens under CI or Claude Code, or when its output goes to a pipe or a file. The new `--wait` option keeps any run open until Enter.
+
 ## [0.3.0] - 2026-12-02
 
 Projects take the kit-managed changes with `/dev-kit update`; entries that name project-owned files (`AGENTS.md`, `README.md`, `TASKS.md`, `CONTRIBUTING.md`, `docs/github-settings.md`, `docs/deploy.md`) are applied by hand.

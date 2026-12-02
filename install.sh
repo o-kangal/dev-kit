@@ -5,26 +5,75 @@
 # Both are symbolic links, so `git pull` in the kit updates them. Nothing is copied, downloaded or
 # run as root; a file already at a target is moved aside to <name>.bak-<timestamp>, never deleted.
 #
-# Usage: ./install.sh [--dry-run] [--yes] [--uninstall]
+# Usage: ./install.sh [--dry-run] [--yes] [--uninstall] [--wait]
 #   --dry-run    show the plan and change nothing
 #   --yes        don't ask (for scripts; required when there is no terminal to answer in)
 #   --uninstall  remove the links this script made (asks too)
+#   --wait       wait for Enter before exiting, so a terminal window opened for it stays readable
+# Started from a file manager ("Run as a Program"), it reopens itself in a terminal window when it
+# has none, and waits for Enter when the file manager opened one for it.
 set -euo pipefail
 
 kit=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 claude=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 version=$(cat "$kit/VERSION")
 
-dry_run=false yes=false uninstall=false
+dry_run=false yes=false uninstall=false wait=false
 for arg in "$@"; do
   case $arg in
     --dry-run) dry_run=true ;;
     --yes | -y) yes=true ;;
     --uninstall) uninstall=true ;;
-    -h | --help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --wait) wait=true ;;
+    -h | --help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (see --help)" >&2; exit 2 ;;
   esac
 done
+
+# Started from a file manager, the script has no terminal and nobody sees its output: it would
+# stop at "No terminal to answer in" without a trace. That case looks like this: a graphical
+# session, no terminal on stdin or stdout and no controlling terminal, and stdout not read by
+# anyone: not a pipe or a file (scripts, `| tee`, Claude's `!` commands), and not under CI or
+# Claude Code. Then reopen in the first terminal emulator found, with --wait so the window stays
+# open at the end. A socket on stdout is allowed: it is how desktops send app output to the journal.
+if ! $yes && ! $wait && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] && [ -z "${CI:-}${CLAUDECODE:-}" ] \
+  && [ ! -t 0 ] && [ ! -t 1 ] && [ ! -p /dev/stdout ] && [ ! -f /dev/stdout ] && ! (: </dev/tty) 2>/dev/null; then
+  # Terminal servers (ptyxis, gnome-terminal) may not pass this environment on, so it goes in the command.
+  run=(env "CLAUDE_CONFIG_DIR=$claude")
+  [ -n "${NO_COLOR:-}" ] && run+=("NO_COLOR=$NO_COLOR")
+  run+=(bash "$kit/install.sh" --wait "$@")
+  for term in ptyxis kgx gnome-terminal konsole xfce4-terminal xterm; do
+    command -v "$term" >/dev/null || continue
+    case $term in
+      ptyxis) exec ptyxis --new-window -- "${run[@]}" ;;
+      kgx | gnome-terminal) exec "$term" -- "${run[@]}" ;;
+      xfce4-terminal) exec xfce4-terminal -x "${run[@]}" ;;
+      *) exec "$term" -e "${run[@]}" ;;
+    esac
+  done
+  message="No terminal emulator found. Open a terminal and run: $kit/install.sh"
+  if command -v notify-send >/dev/null; then notify-send "dev-kit installer" "$message" || true; fi
+  echo "$message" >&2
+  exit 1
+fi
+
+# A terminal that ran the script itself, with no shell in between (file managers such as GNOME
+# Files open "Run as a Program" this way), closes its window as soon as the script exits. The
+# script is then the leader of its terminal session; started from a shell, the shell is.
+if ! $wait && [ -t 0 ] && [ -t 1 ] && [ "$(ps -o sid= -p $$ 2>/dev/null | tr -d ' ')" = "$$" ]; then
+  wait=true
+fi
+
+# In a window opened for the installer, keep the result readable until Enter, on failure too.
+if $wait; then
+  pause() {
+    local status=$?
+    printf '\nPress Enter to close this window. '
+    { read -r _ </dev/tty; } 2>/dev/null || true
+    exit "$status"
+  }
+  trap pause EXIT
+fi
 
 # Colors only on a terminal, and never with NO_COLOR (https://no-color.org).
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
