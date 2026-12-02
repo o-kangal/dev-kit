@@ -14,7 +14,7 @@
       "description": "GitHub repository, owner/name, e.g. o-kangal/my-app"
     },
     "DOCKER_DIRS": {
-      "description": "Directories that hold a Dockerfile, separated by spaces, e.g. `backend frontend` or `.`; Dependabot updates their base images. CI builds each image with the directory as its context, or through Compose with the compose module. Empty when there is none",
+      "description": "Directories that hold a Dockerfile, separated by spaces, e.g. `backend frontend` or `.`; Dependabot updates their base images. CI builds each image with the directory as its context, or through Compose with the compose module, and scans it with Grype. Empty when there is none",
       "default": "",
       "pattern": "^$|^(\\.|[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*)( (\\.|[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*))*$"
     }
@@ -29,6 +29,10 @@
     "CONTRIBUTING.md",
     ".gitleaks.toml",
     ".gitignore",
-    "docs/github-settings.md"
-  ]
+    "docs/github-settings.md",
+    ".grype.yaml"
+  ],
+  "when": {
+    ".grype.yaml": "compose|DOCKER_DIRS"
+  }
 }
