@@ -9,7 +9,7 @@ git clone https://github.com/{{REPO}}.git
 ```
 
 {{#ts}}
-Install Node.js 24+ and pnpm (the version in `packageManager` of `package.json`; `corepack enable` picks it up), then:
+Install Node.js 26+ and pnpm (the version in `packageManager` of `package.json`; `corepack enable` picks it up), then:
 
 ```bash
 pnpm install --frozen-lockfile

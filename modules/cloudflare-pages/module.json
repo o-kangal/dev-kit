@@ -2,10 +2,10 @@
   "description": "Deploy a static site to Cloudflare Pages from CI (Direct Upload with wrangler), then check the live page is exactly the built one. Works with any stack: plain HTML/CSS/JS without a build, or any build command that writes a directory.",
   "vars": {
     "SITE_URL": {
-      "description": "Production URL without a trailing slash, e.g. https://okangal.com"
+      "description": "Production URL without a trailing slash, e.g. https://my-app.example"
     },
     "CF_PROJECT": {
-      "description": "Cloudflare Pages project name, e.g. portfolio"
+      "description": "Cloudflare Pages project name, e.g. my-app"
     },
     "BUILD_COMMAND": {
       "description": "Command that builds the site, e.g. `pnpm run build`; empty when the files are deployed as they are",

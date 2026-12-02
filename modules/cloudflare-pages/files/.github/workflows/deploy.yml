@@ -65,7 +65,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           # Dependabot doesn't change this: keep it in step with ci.yml.
-          node-version: 24
+          node-version: 26
           # No dependency cache: a deploy installs from the lockfile alone.
           package-manager-cache: false
 {{#ts}}
@@ -102,7 +102,7 @@ jobs:
           SHA: ${{ steps.target.outputs.sha }}
         run: |
           # Pinned here rather than in a manifest, so sites without package.json deploy the same way.
-          wrangler() { npx --yes wrangler@4.152.0 "$@"; }
+          wrangler() { npx --yes wrangler@4.170.0 "$@"; }
           # The first deploy creates the Direct Upload project.
           wrangler pages project list | grep -qw {{CF_PROJECT}} || wrangler pages project create {{CF_PROJECT}} --production-branch=main
           wrangler pages deploy {{DIST_DIR}} --project-name={{CF_PROJECT}} --branch=main --commit-hash="$SHA" --commit-dirty=false

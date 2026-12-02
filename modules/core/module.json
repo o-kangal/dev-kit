@@ -11,7 +11,7 @@
       "description": "One-sentence description of the project"
     },
     "REPO": {
-      "description": "GitHub repository, owner/name, e.g. o-kangal/portfolio"
+      "description": "GitHub repository, owner/name, e.g. o-kangal/my-app"
     },
     "DOCKER_DIRS": {
       "description": "Directories that hold a Dockerfile and are its build context, separated by spaces, e.g. `backend frontend` or `.`; CI builds each image and Dependabot updates its base images. Empty when there is none",

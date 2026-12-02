@@ -16,7 +16,7 @@
 // Project additions live in `.dev-kit.json` under `project` and are merged into what is rendered:
 //   { "project": { "permissions": { "allow": [], "deny": [] }, "actions": ["owner/repo@*"] } }
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -393,7 +393,11 @@ function main(argv) {
   init(dir, { modules: names(values.modules), remove: names(values.remove), vars: parseVars(values.var), dryRun: values['dry-run'], settings: !values['no-settings'] });
 }
 
-if (import.meta.main) {
+// Run as a command, not imported by the tests. `import.meta.main` would be simpler but only exists
+// from Node 22.18 and 24.2, and the kit supports Node 22; real paths, since the kit may be called
+// through a symlink.
+const invoked = process.argv[1] ? realpathSync(process.argv[1]) : '';
+if (invoked === realpathSync(fileURLToPath(import.meta.url))) {
   try {
     main(process.argv.slice(2));
   } catch (error) {
