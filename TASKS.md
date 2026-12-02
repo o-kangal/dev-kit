@@ -71,7 +71,7 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ### Task 2: `next-task` working rules
-- **Status:** ⏳ Pending
+- **Status:** ✅ Completed (2026-12-02)
 - **Type:** Docs
 - **Human Step:** Run the command for `SKILL.md` if the edit is blocked in the session.
 - **Read-Only Context Files:** `modules/core/files/TASKS.md`, `modules/core/files/AGENTS.md`

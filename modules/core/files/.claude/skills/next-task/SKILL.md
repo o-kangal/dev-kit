@@ -17,6 +17,8 @@ TASKS.md is an ordered plan. Each task is sized to be done and verified in one s
   - **Status:** ✅ Completed (YYYY-MM-DD)
   ```
 - If TASKS.md has **Open Decisions** that the chosen task depends on, stop and ask the user to resolve them first. Record the answers in TASKS.md (and SPEC.md if they change behaviour).
+- A decision that comes up during the task and isn't listed (what a rule covers, how a value is defined, a schema change) goes to the user the same way. Record the answer as a new resolved Open Decision with its reason, naming the invariant it protects, and update SPEC.md when behaviour changes, so later tasks see why.
+- When a decision depends on prices, quotas or rate limits, fetch the provider's current pricing and limit pages at decision time and cite them. Don't rely on memory or on a summary page, which can be stale against the provider's own docs.
 - Check the "Dependency Graph & Critical Path" section. If a prerequisite of the chosen task isn't completed, stop and tell the user which one is missing.
 
 ## 2. Load context, deliberately small
@@ -35,9 +37,15 @@ A new third-party GitHub Action needs the owner: `.dev-kit.json` is read-only fo
 
 Dependency installs are denied. Write a new dependency into the manifest by hand at an exact, current version (`npm view <pkg> version`, `cargo search <crate>`), then install from it.
 
+When the design relies on how a library, database or API behaves (how a parser splits a token, what an endpoint returns on an edge case), probe the real thing with a small query or script first. Don't design from memory; a two-line probe is cheaper than a migration.
+
 ## 4. Implement
 
 Write clean, minimal code: no dead code, no speculative abstractions. Write tests for the rules the task names. A task whose verification is "run the tests" but which adds no tests hasn't been verified.
+
+Tests that cover every member of a shared list (supported formats, locales, roles) loop over the exported constant itself, not a hand-written copy, so a new member is tested without anyone remembering to add it.
+
+Scratch work (probes, copies, downloads) goes into a fresh temporary directory (`mktemp -d`), never into the repository; `rm -rf` is denied, so make a new directory instead of clearing an old one. Fetch a single file from GitHub with `gh api` rather than cloning.
 
 ## 5. Verify
 
@@ -46,7 +54,9 @@ Run, from the repo root:
 1. The task's own **Verification** command(s), exactly as written.
 2. The repo-wide checks listed under "Deterministic CLI Commands" in AGENTS.md, once the tooling exists.
 
-If something fails, fix the cause and rerun. The bar is zero errors and zero new warnings. If a failure is outside the task's control (missing system libraries, no network, a permission deny), stop and report it with the output. Don't mark the task done.
+If something fails, fix the cause and rerun. The bar is zero errors and zero new warnings.
+
+Test fixtures are small, so size rules and heuristics can look right on them and wrong on real input. When it is cheap, suggest running the feature once on real data after the tests pass, and name its cost (time, API calls, money) so the user can decide. If a failure is outside the task's control (missing system libraries, no network, a permission deny), stop and report it with the output. Don't mark the task done.
 
 If the task hit a non-obvious problem worth remembering, propose a **Known Pitfalls** entry for AGENTS.md in the report (agents can't edit AGENTS.md; the user adds it).
 
@@ -54,7 +64,9 @@ If the task hit a non-obvious problem worth remembering, propose a **Known Pitfa
 
 If the task's **Human Step** is not `None`, tell the user what is needed and wait. Mark the task complete only after the user confirms the step in this conversation, however good the automated checks look.
 
-Change the task's status line to `✅ Completed (<today>)`. Change nothing else in TASKS.md, apart from recording answered Open Decisions.
+Never touch the status line before every check in step 5 has passed. Then change it to `✅ Completed (<today>)`.
+
+Change nothing else in TASKS.md, apart from recording Open Decisions (step 1) and changing a task's **Human Step** or steps when the user explicitly approves that change in this conversation. Name such a change in the report.
 
 ## 7. Report, then propose the commit
 
@@ -64,9 +76,22 @@ Change the task's status line to `✅ Completed (<today>)`. Change nothing else 
 **Changed files:** <list, with created/modified>
 **Verification:**
 - `<command>` → pass/fail (<one-line summary>)
+**Changed expectations:** <each existing test assertion changed on purpose, and why, or "none">
+**Decisions recorded:** <Open Decisions added or answered, Human Step changes the user approved, or "none">
 **Deviations & conflicts:** <files outside Target Files, doc conflicts resolved and how, or "none">
 **Proposed AGENTS.md pitfall:** <entry, or "none">
 **Next:** Task <N+1>: <title>
 ```
 
+A changed expected value (a count, an outline, a snapshot) looks like a weakened check unless the report says why it changed. List every one.
+
 Then propose a conventional commit message (`feat:`, `fix:`, `chore:`, `docs:`, `ci:`, …; summary line under 72 characters, body explaining why) and **wait for the user's approval**. Once approved: check `git status` and `git add -n .` for files that must not be committed (secrets, `.env`, build output), commit, and push. Don't commit before approval, and don't start the next task.
+
+## Facts in reports and docs
+
+These hold in every step, for reports, docs, commit messages and pitfalls alike.
+
+- Before stating how existing code behaves ("it doesn't retry", "it skips empty files"), read that code. A wrong claim in a report tends to end up in AGENTS.md or the docs.
+- Before predicting what a released or deployed artifact will do, check that it was built from a commit that contains the change.
+- Before writing that something doesn't exist or isn't supported, search everything that ships text (source, tests, README, docs), with spelling variants: hyphens, spaces, plurals (`auto.?reload` finds `autoreload`, `auto-reload` and `auto reload`).
+- Before any command you hand the user to run with `!` (a GitHub setting, an AGENTS.md pitfall), say in 1–2 sentences what it changes and why.

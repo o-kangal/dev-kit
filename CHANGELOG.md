@@ -9,6 +9,8 @@ All notable changes to the kit. The format follows [Keep a Changelog](https://ke
 - `check` treats a file that differs from the template only in action pins (the `uses:` ref and its tag comment) as current, so Dependabot's pin bumps don't show up as differences. The summary counts these files; `--all` lists them, and `--diff --all` shows their diff. `init` keeps such files without reporting them.
 - `docs/github-settings.md` is project-owned: each project fills in its "Applied" table, so `check` no longer compares it. Template changes to it, including the allowed list after adding to `project.actions`, show up only with `check --all`.
 
+- `next-task`: decisions that come up inside a task become resolved Open Decisions with their reason; decisions that depend on prices or quotas cite the provider's current pages; probe a library or database before designing around it; tests over a shared list loop over the exported constant; scratch work goes into a fresh temporary directory; suggest one real-data run after the tests; the status line changes only after every check passed; a task's Human Step or steps may change when the owner approves it; the report lists changed test expectations and recorded decisions; a new "Facts in reports and docs" section (read code before describing it, check what a released artifact was built from, search for absences with spelling variants, explain every `!` command). Projects take it with `/dev-kit update`.
+
 ### Fixed
 
 - `check --diff` labels the template side `b/dev-kit/<path>` instead of `bdev-kit/<path>`.
