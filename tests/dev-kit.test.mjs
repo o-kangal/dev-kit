@@ -241,6 +241,26 @@ describe('security', () => {
     assert.match(vendored('UPSTREAM.md'), new RegExp(`https://github\\.com/${owasp.repo}\\b[^]*\`${owasp.commit}\`[^]*\`${owasp.upstreamPath}\``));
     assert.match(vendored('LICENSE'), /^MIT License\n/);
   });
+  test('the security-audit skill is kit-managed, runs only when asked, and uses the OWASP skill beside it', () => {
+    const { files, owned } = renderProject(['security'], VARS);
+    const skill = files.get('.claude/skills/security-audit/SKILL.md');
+    const front = /^---\n([^]*?)\n---\n/.exec(skill)[1];
+    assert.match(front, /^name: security-audit$/m);
+    assert.match(front, /^disable-model-invocation: true$/m);
+    assert.ok(!owned.has('.claude/skills/security-audit/SKILL.md'));
+    assert.match(skill, /`owasp-security`/);
+    assert.ok(files.has('.claude/skills/owasp-security/SKILL.md'));
+  });
+  test('git ignores the audit report and its run directory in a rendered project', () => {
+    const dir = join(scratch, 'security-audit');
+    init(dir, { modules: ['security'], vars: VARS, log: quiet });
+    spawnSync('git', ['init', '-q', dir]);
+    const skill = readFileSync(join(dir, '.claude/skills/security-audit/SKILL.md'), 'utf8');
+    assert.match(skill, /git check-ignore -q docs\/private\/security\/<YYYY-MM-DD>\.md/);
+    for (const path of ['docs/private/security/2026-12-03.md', 'docs/private/security/2026-12-03/candidates/1.md']) {
+      assert.equal(spawnSync('git', ['-C', dir, 'check-ignore', '-q', path]).status, 0, `${path} is not ignored`);
+    }
+  });
   test('the skill is denied to edits, and absent without the module', () => {
     const deny = JSON.parse(renderProject(['security'], VARS).files.get('.claude/settings.json')).permissions.deny;
     assert.ok(deny.includes('Edit(.claude/skills/owasp-security/**)'));
