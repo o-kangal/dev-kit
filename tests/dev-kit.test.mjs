@@ -208,6 +208,10 @@ describe('CC Safety Net policy', () => {
       assert.ok(owned.has('.cc-safety-net/policy.json'));
     }
   });
+  test('the kit applies the same policy to itself', () => {
+    const own = readFileSync(new URL('../.cc-safety-net/policy.json', import.meta.url), 'utf8');
+    assert.equal(own, renderProject([], VARS).files.get('.cc-safety-net/policy.json'));
+  });
   test("its read-only commands stay allowed where npx is (core without ts)", () => {
     const { deny } = JSON.parse(renderProject([], VARS).files.get('.claude/settings.json')).permissions;
     for (const command of ['npx -y cc-safety-net@2.9.0 policy check proposal.json', 'npx -y cc-safety-net@2.9.0 explain "git status"']) {
