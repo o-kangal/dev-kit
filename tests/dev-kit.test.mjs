@@ -96,6 +96,9 @@ describe('every module combination', () => {
       assert.equal(ci.includes('  web:'), enabled.includes('ts'));
       assert.equal(ci.includes('  site:'), enabled.includes('cloudflare-pages') && !enabled.includes('ts'));
       assert.equal(ci.includes('  rust:'), enabled.includes('rust'));
+      // Every project audits its workflows, and a deploy waits for that audit.
+      assert.match(ci, /^ {2}workflows:\n {4}name: Workflow audit \(zizmor\)$/m);
+      if (enabled.includes('cloudflare-pages')) assert.match(ci, /^ {6}- security\n {6}- workflows\n/m);
       assert.equal(files.has('.github/workflows/deploy.yml'), enabled.includes('cloudflare-pages'));
       assert.equal(files.has('.github/workflows/release.yml'), enabled.includes('tauri'));
       // Every action is pinned to a full commit SHA.

@@ -18,4 +18,4 @@ Only the latest release (and `main`) receives security fixes.
 
 ## For maintainers
 
-Checks that run on every change: gitleaks (`gitleaks git --config .gitleaks.toml`), CodeQL{{#ts}}, `pnpm audit`{{/ts}}{{#rust}}, `cargo deny check`{{/rust}}.
+Checks that run on every change: gitleaks (`gitleaks git --config .gitleaks.toml`), zizmor over the workflows, CodeQL{{#ts}}, `pnpm audit`{{/ts}}{{#rust}}, `cargo deny check`{{/rust}}.

@@ -34,6 +34,14 @@ gh run watch <databaseId> --exit-status
 - Watch every workflow the commit started: CI and CodeQL are separate workflows, and a release or tag should wait for both.
 - CI cancels a running build when a newer commit arrives on the same branch (`cancel-in-progress`). Watch the newest commit; a `cancelled` run of a commit that was superseded is expected, not a failure.
 
+## Workflow audit (zizmor)
+
+CI's `workflows` job runs zizmor over `.github/` and fails on any finding. Run it locally with the command from `.github/workflows/ci.yml` (add `:z` to the volume on SELinux hosts).
+
+- **Fix the cause** where you can: pass `${{ … }}` values to `run:` through `env:` instead of inlining them, keep `permissions` at job level and minimal, pin every action to a commit SHA, `persist-credentials: false` on checkout.
+- **A finding you accept** gets an inline ignore on the flagged line, with the reason on the line above, and the report names it: `uses: ./x.yml # zizmor: ignore[self-repository]`. Never disable an audit for the whole repository.
+- **A new zizmor release** can add audits, so a green workflow can fail after the kit's pin moves. Treat it like any other finding.
+
 ## Dependabot pull requests
 
 - **Several PRs on one lockfile.** They conflict once the first is merged. Merge one, comment `@dependabot rebase` on each of the others, and merge each only after its CI is green again.

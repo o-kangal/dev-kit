@@ -29,7 +29,8 @@
       "source": "github:zizmorcore/zizmor",
       "text": "{name}:{version}@{digest}",
       "files": [
-        ".github/workflows/ci.yml"
+        ".github/workflows/ci.yml",
+        "modules/core/files/.github/workflows/ci.yml"
       ]
     },
     {

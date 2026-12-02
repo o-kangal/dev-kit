@@ -30,7 +30,7 @@ This kit makes that setup repeatable and keeps it current. Each lesson from a re
 |---|---|
 | **Plan for the agent** | `AGENTS.md` (commands, invariants, prohibitions), `SPEC.md` (behaviour), `TASKS.md` (ordered tasks with verification and an explicit human step), and a `next-task` skill that does exactly one task end to end |
 | **Agent permissions** | `.claude/settings.json` from every module: source folders and the language's tools are allowed; reading secret files (`.env`, keys, `~/.ssh`, `~/.aws`), editing `AGENTS.md`, unpinned installs (`pnpm add`, `cargo add`, `uv add`), force-pushing and destructive commands are denied |
-| **CI** | One job per language (typecheck, lint, test, build, audit), Docker and Compose checks, gitleaks over the whole history, CodeQL for every language in use |
+| **CI** | One job per language (typecheck, lint, test, build, audit), Docker and Compose checks, gitleaks over the whole history, zizmor over the workflows, CodeQL for every language in use |
 | **Supply chain** | Exact dependency versions, a one-day minimum release age for npm and Python packages, GitHub Actions pinned to commit SHAs, Dependabot with cooldowns and ignore rules for runtime majors |
 | **Repository** | Rulesets for `main` (signed commits, linear history, no force-push or deletion) and for `v*` tags (signed, never moved or deleted), a script that applies and reads back every GitHub setting, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` |
 | **Delivery** | Cloudflare Pages deploys with a check that the live site is exactly the build; Tauri releases with checked versions, checksums, provenance and AppImage update information |
@@ -118,7 +118,7 @@ A module is added when a real project needs it, built from what that project nee
 
 | Module | Adds |
 |---|---|
-| `core` (always) | `AGENTS.md`, `SPEC.md`, `TASKS.md`, `.claude/skills/next-task`, `.claude/settings.json`, CI with gitleaks, CodeQL, Dependabot for Actions, rulesets for `main` and `v*` tags, `docs/github-settings.md`, `scripts/apply-github-settings.sh`, `docs/recipes.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `.editorconfig`, `.gitignore`, `.gitleaks.toml` |
+| `core` (always) | `AGENTS.md`, `SPEC.md`, `TASKS.md`, `.claude/skills/next-task`, `.claude/settings.json`, CI with gitleaks and zizmor, CodeQL, Dependabot for Actions, rulesets for `main` and `v*` tags, `docs/github-settings.md`, `scripts/apply-github-settings.sh`, `docs/recipes.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `.editorconfig`, `.gitignore`, `.gitleaks.toml` |
 | `ts` | pnpm + strict TypeScript: `tsconfig.json`, `eslint.config.js`, `.npmrc`, `pnpm-workspace.yaml` (strict release age); optional Prettier (`PRETTIER`); CI job (typecheck, lint, test, build, audit); Dependabot for npm |
 | `rust` | CI job (fmt, clippy, test, cargo deny); `deny.toml`; Dependabot for Cargo |
 | `python` | uv + Python: a seed `pyproject.toml` in `PY_DIR` (exact pins, one-day `exclude-newer`, ruff, strict mypy with optional pydantic plugin, pytest); CI job (ruff, mypy, pytest, pip-audit); Dependabot for uv; CodeQL for Python |
