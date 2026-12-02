@@ -1,11 +1,65 @@
 # dev-kit
 
-A development system for [Claude Code](https://claude.com/claude-code) projects, packaged so a new project starts with it on day one: an agent-ready plan (`AGENTS.md`, `SPEC.md`, `TASKS.md` and a `next-task` skill), tight Claude permissions, CI with secret scanning and CodeQL, Dependabot, branch rulesets, security docs, and optional modules for TypeScript, Rust, Python, Docker Compose, Cloudflare Pages and Tauri desktop releases.
+[![CI](https://github.com/o-kangal/dev-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/o-kangal/dev-kit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node 22+](https://img.shields.io/badge/node-22%2B-339933?logo=node.js&logoColor=white)
+![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 
-It has two halves:
+**A development system for building software with [Claude Code](https://claude.com/claude-code), packaged so every new project starts with it on day one.**
 
-- **Templates and a renderer** (`modules/`, `bin/dev-kit.mjs`): plain files, one directory per module, rendered with a dependency-free Node script. It never overwrites a file, and it can tell a project which of its kit files have fallen behind.
-- **A Claude Code skill** (`skills/dev-kit`): runs the renderer and does the parts that need judgement, such as choosing modules, filling in the project-specific sections from the code and the conversation, and merging kit updates into files the project has changed. It makes every choice together with you. It says what it found, explains the options and recommends one, and writes nothing until you have approved the plan.
+One command sets up a project the way I want every project to work: a plan an agent can follow one task at a time, tight permissions for what the agent may touch, CI that scans for secrets and vulnerable code, pinned and automatically updated dependencies, protected branches and documented release steps. Optional modules add the same depth for TypeScript, Rust, Python, Docker Compose, Cloudflare Pages and Tauri desktop releases.
+
+## Contents
+
+- [Why](#why)
+- [What a project gets](#what-a-project-gets)
+- [How work flows](#how-work-flows)
+- [Design principles](#design-principles)
+- [Install](#install) · [Use](#use) · [Modules](#modules) · [Project additions](#project-additions)
+- [How the kit is built and tested](#how-the-kit-is-built-and-tested) · [Writing templates](#writing-templates) · [Releasing](#releasing)
+
+## Why
+
+An AI coding agent is fast, but on its own it drifts: it starts the next thing before the last one is verified, edits files it shouldn't, guesses facts, and pins nothing. Setting up the guardrails by hand for each new repository takes a day, and every repository ends up a little different.
+
+This kit makes that setup repeatable and keeps it current. Each lesson from a real project (a CI failure, a Dependabot surprise, a deploy pitfall) goes back into the kit as a template change or a rule, and every project takes it with `/dev-kit update`. [`CHANGELOG.md`](CHANGELOG.md) records them release by release.
+
+## What a project gets
+
+| Area | What is set up |
+|---|---|
+| **Plan for the agent** | `AGENTS.md` (commands, invariants, prohibitions), `SPEC.md` (behaviour), `TASKS.md` (ordered tasks with verification and an explicit human step), and a `next-task` skill that does exactly one task end to end |
+| **Agent permissions** | `.claude/settings.json` from every module: source folders and the language's tools are allowed; editing `AGENTS.md`, unpinned installs (`pnpm add`, `cargo add`, `uv add`), force-pushing and destructive commands are denied |
+| **CI** | One job per language (typecheck, lint, test, build, audit), Docker and Compose checks, gitleaks over the whole history, CodeQL for every language in use |
+| **Supply chain** | Exact dependency versions, a one-day minimum release age for npm and Python packages, GitHub Actions pinned to commit SHAs, Dependabot with cooldowns and ignore rules for runtime majors |
+| **Repository** | Rulesets for `main` (signed commits, linear history, no force-push or deletion) and for `v*` tags (signed, never moved or deleted), a script that applies and reads back every GitHub setting, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` |
+| **Delivery** | Cloudflare Pages deploys with a check that the live site is exactly the build; Tauri releases with checked versions, checksums, provenance and AppImage update information |
+| **Recipes** | `docs/recipes.md`: watching CI after a push, Dependabot PR sequencing, rebasing without force-push, releases on a branch, browser checks for UI tasks, Docker and Compose rules |
+
+## How work flows
+
+```mermaid
+flowchart LR
+    init["/dev-kit init<br/>decide stack and modules<br/>with the owner"] --> plan["AGENTS.md · SPEC.md<br/>TASKS.md"]
+    plan --> task["next-task<br/>one task, small context"]
+    task --> verify["verify<br/>task checks + repo checks"]
+    verify -->|fails| task
+    verify --> approve{"owner approves<br/>the commit?"}
+    approve -->|yes| ship["signed commit, push,<br/>watch CI"]
+    ship --> task
+    update["/dev-kit update<br/>kit improvements"] -.-> plan
+```
+
+The agent proposes, the owner decides: open questions become recorded decisions with their reason, a task is complete only after every check passes (and the owner has done its human step, if it has one), and nothing is committed without approval.
+
+## Design principles
+
+- **Decide with the owner.** `/dev-kit init` says what it found, explains each option with a recommendation, and writes nothing until the plan is approved.
+- **Never overwrite.** The renderer only creates missing files; it reports the ones that differ, and `check --diff` shows how. Files a project rewrites (`AGENTS.md`, `SPEC.md`, …) are its own from then on.
+- **Built from real projects.** A module is added when a project needs it and is built from what that project needed, not from guesses. Templates nobody uses go stale without anyone noticing.
+- **Checks over documentation.** Where a rule can be checked (ports bound to `127.0.0.1`, versions that match a release tag, third-party actions outside the allowed list), a check enforces it instead of only writing it down.
+- **Least privilege and pinned everything.** Workflow permissions are read-only unless a job needs more; every action, image and dependency is pinned and moves through Dependabot or a reviewed refresh.
+- **No dependencies.** The renderer is one Node script using only the standard library; the installer is a Bash script that creates two symbolic links.
 
 ## Install
 
@@ -19,6 +73,8 @@ The installer creates two symbolic links and nothing else. Nothing is copied, do
 
 - `~/.claude/skills/dev-kit` → `skills/dev-kit`, the `/dev-kit` skill;
 - `~/.claude/CLAUDE.md` → `global/CLAUDE.md`, preferences that hold in every project.
+
+`global/CLAUDE.md` holds my own preferences (for example, Claude talks to me in Turkish while everything in the repository stays English). In a fork, edit it before installing.
 
 It first says what the kit is and checks the requirements (Node 22+ and git; gh and Docker are optional). Then it shows, for each link, whether it will be created, is already there, or replaces a file. A file of yours that is in the way is moved to `<name>.bak-<timestamp>`, never deleted. A link from an earlier install, into another copy of the kit or into a kit that has moved, is just pointed here again. Running it again on an installed system changes nothing. Nothing changes until you answer `y`. Without a terminal to answer in (CI, scripts), it stops unless you pass `--yes`. You can also start it from a file manager ("Run as a Program"): when the file manager opens a terminal for it, as GNOME Files does, the window stays open until you press Enter; when it doesn't, the installer reopens itself in the first terminal emulator it finds (Ptyxis, GNOME Console, GNOME Terminal, Konsole, Xfce Terminal or xterm), and with none of them installed a desktop notification says to run it from a terminal.
 
@@ -88,6 +144,24 @@ Permissions and third-party actions a project needs beyond its modules go in `.d
 ```
 
 `check` also lists any third-party action in the project's workflows that this list and the modules don't cover, since GitHub would block it.
+
+## How the kit is built and tested
+
+```text
+bin/dev-kit.mjs         the renderer: list, init, check (Node standard library only)
+modules/<name>/         one directory per module
+  module.json           variables, requirements, CodeQL languages, allowed actions, owned files
+  settings.json         permission fragment, merged into .claude/settings.json
+  dependabot.yml        Dependabot fragment, merged into .github/dependabot.yml
+  files/                templates, rendered to the same path in the project
+skills/dev-kit/         the /dev-kit skill (init, add, remove, update, status)
+global/CLAUDE.md        preferences for every Claude Code session
+install.sh              links the skill and the preferences into ~/.claude
+scripts/                render every combination, refresh action pins
+tests/                  node --test suites for the renderer and the installer
+```
+
+Every push runs the tests, renders every combination of the optional modules (plus the variables that add jobs) and lints each rendered project's workflows with actionlint, so a template change that breaks one combination fails CI. Workflows that build or check real artifacts (Compose rules, Tauri releases) are also run end to end before they ship, on a scratch project with real Docker and a real Tauri build.
 
 ## Writing templates
 
