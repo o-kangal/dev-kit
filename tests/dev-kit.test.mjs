@@ -200,6 +200,22 @@ describe("the kit's own ruleset", () => {
   });
 });
 
+describe('CC Safety Net policy', () => {
+  test('every project commits a strict policy it owns', () => {
+    for (const modules of [[], combinations().at(-1)]) {
+      const { files, owned } = renderProject(modules, VARS);
+      assert.deepEqual(JSON.parse(files.get('.cc-safety-net/policy.json')), { version: 1, safety: { level: 'strict' } });
+      assert.ok(owned.has('.cc-safety-net/policy.json'));
+    }
+  });
+  test("its read-only commands stay allowed where npx is (core without ts)", () => {
+    const { deny } = JSON.parse(renderProject([], VARS).files.get('.claude/settings.json')).permissions;
+    for (const command of ['npx -y cc-safety-net@2.9.0 policy check proposal.json', 'npx -y cc-safety-net@2.9.0 explain "git status"']) {
+      assert.ok(!deny.some((rule) => bashRuleMatches(rule, command)), `${command} is denied`);
+    }
+  });
+});
+
 describe('destructive commands', () => {
   // Every module at once, so their allow rules are checked against the denies too.
   const { deny, allow } = JSON.parse(renderProject(combinations().at(-1), VARS).files.get('.claude/settings.json')).permissions;
@@ -211,6 +227,8 @@ describe('destructive commands', () => {
       'git clean -fdx', 'git clean -f', 'git checkout -- .', 'git checkout HEAD -- src/app.ts', 'git checkout .', 'git checkout -f main',
       'git restore .', 'git restore src/app.ts', 'git switch -f main', 'git switch --discard-changes main', 'git stash drop', 'git stash clear',
       'git reset --hard HEAD~1', 'git push --force', 'git push --force-with-lease', 'git push -f origin main', 'git push origin +main',
+      // CC Safety Net's own installer fetches the unpinned upstream plugin.
+      'npx -y cc-safety-net@latest update', 'npx -y cc-safety-net install --claude-code', 'npx cc-safety-net update',
     ]) {
       assert.ok(denied(command), `${command} is not denied`);
     }

@@ -240,3 +240,106 @@ test('in a terminal the file manager opened for it, it waits for Enter; from a s
   assert.match(fromShell.stdout, /2 change\(s\) planned/);
   assert.doesNotMatch(fromShell.stdout, /Press Enter/);
 });
+
+// CC Safety Net: a fake `claude` that keeps its state in the scratch config and logs every call,
+// and a fake plugin whose hook denies `git reset --hard` (or allows it, with FAKE_HOOK=allow).
+const FAKE_CLAUDE = String.raw`#!/usr/bin/env node
+const fs = require('fs'), path = require('path');
+const dir = process.env.CLAUDE_CONFIG_DIR, state = path.join(dir, 'fake-claude.json');
+const s = fs.existsSync(state) ? JSON.parse(fs.readFileSync(state, 'utf8')) : { marketplaces: {}, plugins: {} };
+const args = process.argv.slice(2);
+fs.appendFileSync(path.join(dir, 'claude.log'), args.join(' ') + '\n');
+const sha = () => /"sha": "([0-9a-f]{40})"/.exec(fs.readFileSync(path.join(s.marketplaces['dev-kit'], '.claude-plugin/marketplace.json'), 'utf8'))[1];
+const put = (id) => {
+  const installPath = path.join(dir, 'plugins/cache', id.split('@')[1], id.split('@')[0], 'x');
+  fs.mkdirSync(path.join(installPath, 'dist/bin'), { recursive: true });
+  fs.writeFileSync(path.join(installPath, 'dist/bin/cc-safety-net.js'), 'process.stdout.write(process.env.FAKE_HOOK === "allow" ? "" : JSON.stringify({hookSpecificOutput:{permissionDecision:"deny"}}));');
+  s.plugins[id] = { sha: sha(), installPath, enabled: true };
+};
+const cmd = args.join(' ');
+if (cmd === 'plugin marketplace list --json') console.log(JSON.stringify(Object.entries(s.marketplaces).map(([name, p]) => ({ name, path: p }))));
+else if (cmd === 'plugin list --json') console.log(JSON.stringify(Object.entries(s.plugins).map(([id, p]) => ({ id, enabled: p.enabled }))));
+else if (args[1] === 'marketplace' && args[2] === 'add') s.marketplaces['dev-kit'] = args[3];
+else if (args[1] === 'marketplace' && args[2] === 'remove') delete s.marketplaces[args[3]];
+else if (args[1] === 'install' || args[1] === 'update') put(args[2]);
+else if (args[1] === 'uninstall') delete s.plugins[args[2]];
+fs.writeFileSync(state, JSON.stringify(s));
+const installed = { version: 2, plugins: Object.fromEntries(Object.entries(s.plugins).map(([id, p]) => [id, [{ gitCommitSha: p.sha, installPath: p.installPath }]])) };
+fs.mkdirSync(path.join(dir, 'plugins'), { recursive: true });
+fs.writeFileSync(path.join(dir, 'plugins/installed_plugins.json'), JSON.stringify(installed));
+`;
+const fakeBin = join(scratch, 'fake-bin');
+mkdirSync(fakeBin);
+writeFileSync(join(fakeBin, 'claude'), FAKE_CLAUDE);
+chmodSync(join(fakeBin, 'claude'), 0o755);
+// PATH without any real `claude`, so neither this machine's nor a future runner's is ever called.
+const pathWithoutClaude = process.env.PATH.split(':').filter((dir) => !existsSync(join(dir, 'claude'))).join(':');
+const PINNED = /"sha": "([0-9a-f]{40})"/.exec(readFileSync(join(KIT, 'marketplace', '.claude-plugin', 'marketplace.json'), 'utf8'))[1];
+
+function installWith(dir, { claude = true, env = {} } = {}, ...args) {
+  const { status, stdout } = spawnSync('bash', [join(KIT, 'install.sh'), ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...baseEnv(), CLAUDE_CONFIG_DIR: dir, PATH: claude ? `${fakeBin}:${pathWithoutClaude}` : pathWithoutClaude, ...env },
+  });
+  return { status, stdout };
+}
+/** Changes what the fake claude reports as installed: `sha` for a plugin id, or a copy of the kit's under another id. */
+function setInstalled(dir, id, sha) {
+  const state = JSON.parse(readFileSync(join(dir, 'fake-claude.json'), 'utf8'));
+  state.plugins[id] = { ...state.plugins['cc-safety-net@dev-kit'], ...(sha && { sha }) };
+  writeFileSync(join(dir, 'fake-claude.json'), JSON.stringify(state));
+  const installed = Object.fromEntries(Object.entries(state.plugins).map(([key, p]) => [key, [{ gitCommitSha: p.sha, installPath: p.installPath }]]));
+  writeFileSync(join(dir, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: installed }));
+}
+const calls = (dir) => (existsSync(join(dir, 'claude.log')) ? readFileSync(join(dir, 'claude.log'), 'utf8') : '');
+
+test('CC Safety Net is skipped without claude, and never installed without being asked', () => {
+  const none = fresh('sn-no-claude');
+  assert.match(installWith(none, { claude: false }, '--dry-run').stdout, /skipped: needs claude and node on PATH/);
+  const dir = fresh('sn-not-asked');
+  const { status, stdout } = installWith(dir, {}, '--yes');
+  assert.equal(status, 0);
+  assert.match(stdout, /not installed now; to install it later: .*install\.sh --safety-net/);
+  assert.doesNotMatch(calls(dir), /install|marketplace add/);
+});
+
+test('--safety-net installs the pinned plugin from the kit, checks it, and a rerun changes nothing', () => {
+  const dir = fresh('sn-install');
+  const { status, stdout } = installWith(dir, {}, '--yes', '--safety-net');
+  assert.equal(status, 0, stdout);
+  assert.match(stdout, /CC Safety Net v\d+\.\d+\.\d+ installed from [0-9a-f]{12}; self-test: git reset --hard is blocked/);
+  assert.match(calls(dir), new RegExp(`plugin marketplace add ${join(KIT, 'marketplace')}\\nplugin install cc-safety-net@dev-kit\\n`));
+  const rerun = installWith(dir, {}, '--yes', '--safety-net');
+  assert.match(rerun.stdout, /installed, v[\d.]+; self-test: git reset --hard is blocked/);
+  assert.match(rerun.stdout, /Nothing to change/);
+});
+
+test('an install at another commit is updated when the pin moves', () => {
+  const dir = fresh('sn-outdated');
+  installWith(dir, {}, '--yes', '--safety-net');
+  setInstalled(dir, 'cc-safety-net@dev-kit', 'f'.repeat(40));
+  assert.match(installWith(dir, {}, '--dry-run').stdout, /update to v[\d.]+ \(the kit's pin moved\)/);
+  const { status } = installWith(dir, {}, '--yes', '--safety-net');
+  assert.equal(status, 0);
+  assert.match(calls(dir), /plugin marketplace update dev-kit\nplugin update cc-safety-net@dev-kit\n/);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'plugins', 'installed_plugins.json'), 'utf8')).plugins['cc-safety-net@dev-kit'][0].gitCommitSha, PINNED);
+});
+
+test('a hook that does not block fails the install', () => {
+  const dir = fresh('sn-broken');
+  const { status, stdout } = installWith(dir, { env: { FAKE_HOOK: 'allow' } }, '--yes', '--safety-net');
+  assert.equal(status, 1);
+  assert.match(stdout, /self-test failed: git reset --hard was not blocked/);
+});
+
+test('--uninstall removes the plugin and the marketplace it added, and warns about the official copy', () => {
+  const dir = fresh('sn-uninstall');
+  installWith(dir, {}, '--yes', '--safety-net');
+  setInstalled(dir, 'cc-safety-net@cc-marketplace');
+  assert.match(installWith(dir, {}, '--dry-run').stdout, /cc-safety-net@cc-marketplace \(the official, unpinned copy\) is installed too/);
+  const { status, stdout } = installWith(dir, {}, '--uninstall', '--yes');
+  assert.equal(status, 0);
+  assert.match(stdout, /removed the cc-safety-net@dev-kit plugin\n.*removed the dev-kit marketplace/);
+  assert.match(calls(dir), /plugin uninstall cc-safety-net@dev-kit\nplugin marketplace remove dev-kit\n/);
+});

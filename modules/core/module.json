@@ -30,7 +30,8 @@
     ".gitleaks.toml",
     ".gitignore",
     "docs/github-settings.md",
-    ".grype.yaml"
+    ".grype.yaml",
+    ".cc-safety-net/policy.json"
   ],
   "when": {
     ".grype.yaml": "compose|DOCKER_DIRS"

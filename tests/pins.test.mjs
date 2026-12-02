@@ -35,11 +35,14 @@ describe('pins.json', () => {
       'modules/x/files/deploy.yml': 'run: npx --yes wrangler@4.1.0 deploy\n      version: 0.1.2\n',
       'modules/x/files/pyproject.toml.template': 'dev = ["pytest==9.2.0"]\n',
       '.github/workflows/scan.yml': `          ref: ${'d'.repeat(40)} # v2.1.0\n`,
+      'marketplace/.claude-plugin/marketplace.json': `{ "source": { "sha": "${'e'.repeat(40)}" } }\n`,
+      'skills/x/SKILL.md': `Run \`docker run --rm ${IMAGE}\`.\n`,
     });
     const problems = inventoryProblems(root, { pins: [], vendored: [] });
-    for (const text of [IMAGE, GHCR, 'wrangler@4.1.0', 'version: 0.1.2', '"pytest==9.2.0"', `ref: ${'d'.repeat(40)} # v2.1.0`]) {
+    for (const text of [IMAGE, GHCR, 'wrangler@4.1.0', 'version: 0.1.2', '"pytest==9.2.0"', `ref: ${'d'.repeat(40)} # v2.1.0`, `"sha": "${'e'.repeat(40)}"`]) {
       assert.ok(problems.some((problem) => problem.includes(`${text} is not listed`)), `${text} was not reported`);
     }
+    assert.ok(problems.some((problem) => problem.startsWith('skills/x/SKILL.md:')), 'a pin in a kit skill was not reported');
   });
   test('reports a listed pin missing from its file, and accepts one that is there', () => {
     const root = tree('listed', { '.github/workflows/ci.yml': `run: docker run ${IMAGE}\n` });

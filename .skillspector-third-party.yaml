@@ -1,0 +1,15 @@
+# SkillSpector findings accepted in third-party skills, read by CI's "Skill scan (SkillSpector)"
+# job. Only exact fingerprints, never glob rules: a fingerprint is bound to the file's content and
+# the SkillSpector version, so any change upstream or a new scanner brings the finding back for
+# review. Each entry quotes the line and says why it is a false positive (SECURITY.md, "Third-party
+# code in the kit", rule 4).
+version: 2
+scanner_version: 2.13.8
+rules: []
+fingerprints:
+  # cc-safety-net v2.9.0, skills/cc-safety-net/SKILL.md:75: "suggest the safer alternative the
+  # reason names, such as `git stash` before `git reset --hard`".
+  - hash: sha256:3d875c1e58c8da95d7907970951d24006d5ae7b7eb14f8b1864a84de7c944394
+    rule_id: TM1
+    file: SKILL.md
+    reason: "False positive: names git reset --hard as the command to avoid, in favour of git stash; the skill runs only when the user invokes it"

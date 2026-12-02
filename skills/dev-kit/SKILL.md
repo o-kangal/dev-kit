@@ -135,6 +135,8 @@ Propose one conventional commit (`chore: set up dev-kit <version>`) and wait for
 
 Then the last user step: `! bash scripts/apply-github-settings.sh`, which applies `docs/github-settings.md` and reads it back (the public-only settings, rulesets included, once the repository is public; rerun it after making it public, as in "Making the repository public"). Before it, say in 1–2 sentences what it changes. It comes after the first push because the `main` ruleset accepts changes only through pull requests: from then on every task goes through one ("One pull request per task" in `docs/recipes.md`).
 
+The project now has `.cc-safety-net/policy.json`, which only takes effect with the CC Safety Net plugin. If `claude plugin list` doesn't show `cc-safety-net@dev-kit`, say so once and give the command that installs it at the kit's pin: `"$KIT/install.sh" --safety-net` (the user runs it; never the plugin's own `npx cc-safety-net install`, which fetches an unpinned copy).
+
 ## add / remove
 
 For a project that already has `.dev-kit.json`, when the stack changes (moving from plain HTML to TypeScript, a Rust part, a new host):
