@@ -46,8 +46,8 @@
     },
     {
       "name": "ghcr.io/astral-sh/uv",
-      "version": "0.13.11",
-      "digest": "sha256:1ea230654c80de5037be1cee4885211349a1cbae3606d4d69c9bd975783759e1",
+      "version": "0.13.12",
+      "digest": "sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb",
       "source": "github:astral-sh/uv",
       "text": "{name}:{version}@{digest}",
       "files": [
@@ -88,7 +88,7 @@
     },
     {
       "name": "uv",
-      "version": "0.13.11",
+      "version": "0.13.12",
       "source": "github:astral-sh/uv",
       "text": "version: {version}",
       "files": [
