@@ -33,8 +33,9 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
    differs only in action pins counts as current; the summary counts such files and `--all` lists
    them. Comparing against the newest pin would need the network and would report every pin
    Dependabot has not bumped yet. `update` never replaces a newer project pin with the kit's.
-2. **Where the recipes live (before Task 4):** inside `next-task/SKILL.md`, or a kit-managed
-   `docs/recipes.md` that the skill points to? Recommendation: `docs/recipes.md`, so the skill stays short.
+2. **Where the recipes live (before Task 4):** ✅ Resolved 2026-12-02: a kit-managed
+   `docs/recipes.md` that `next-task` points to, so the skill stays short and recipes are read
+   only when needed.
 3. **Docker image builds in CI (before Task 7):** a variable that adds a `docker build` job, or a
    skill note to build a Dependabot `docker` PR locally? The renderer cannot see whether a
    Dockerfile exists.
@@ -127,7 +128,7 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ### Task 4: Git, CI and Dependabot recipes
-- **Status:** ⏳ Pending
+- **Status:** ✅ Completed (2026-12-02)
 - **Type:** Docs
 - **Human Step:** Run the command for `SKILL.md` if the edit is blocked in the session.
 - **Read-Only Context Files:** `modules/core/files/.github/workflows/ci.yml`, `modules/core/files/.github/workflows/codeql.yml`
@@ -249,7 +250,9 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
      (`noUncheckedSideEffectImports` is on by default).
   3. Permissions: `Edit(*.html)` at the package root.
   4. ESLint `ignores`: `.venv/`, `.wrangler/`, `tests/fixtures/`.
-  5. Prettier per Open Decision 4, with a `.prettierignore` for kit-managed files.
+  5. Dependabot: ignore semver-major updates of `@types/node`, so the types follow the Node major
+     in the workflows (the recipe "Moving to a new Node major" lifts it).
+  6. Prettier per Open Decision 4, with a `.prettierignore` for kit-managed files.
 - **Verification:** common verification; a rendered `ts` project's `eslint.config.js` parses.
 
 ---

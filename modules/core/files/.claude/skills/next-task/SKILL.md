@@ -85,7 +85,9 @@ Change nothing else in TASKS.md, apart from recording Open Decisions (step 1) an
 
 A changed expected value (a count, an outline, a snapshot) looks like a weakened check unless the report says why it changed. List every one.
 
-Then propose a conventional commit message (`feat:`, `fix:`, `chore:`, `docs:`, `ci:`, …; summary line under 72 characters, body explaining why) and **wait for the user's approval**. Once approved: check `git status` and `git add -n .` for files that must not be committed (secrets, `.env`, build output), commit, and push. Don't commit before approval, and don't start the next task.
+Then propose a conventional commit message (`feat:`, `fix:`, `chore:`, `docs:`, `ci:`, …; summary line under 72 characters, body explaining why) and **wait for the user's approval**. Once approved: check `git status` and `git add -n .` for files that must not be committed (secrets, `.env`, build output), commit, and push. Then watch the runs of that commit until they pass, as in "Watching CI after a push" in `docs/recipes.md`, and report a failure instead of leaving it. Don't commit before approval, and don't start the next task.
+
+`docs/recipes.md` also covers Dependabot PRs, rebasing without force-push, releases on a branch, and branch cleanup. Read the recipe before doing any of these.
 
 ## Facts in reports and docs
 
