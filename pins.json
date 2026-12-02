@@ -24,7 +24,7 @@
     },
     {
       "name": "uv",
-      "version": "0.13.10",
+      "version": "0.13.11",
       "source": "github:astral-sh/uv",
       "text": "version: {version}",
       "files": [

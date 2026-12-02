@@ -109,7 +109,7 @@ jobs:
         with:
           # Dependabot doesn't change this: keep it in step with the uv you use locally
           # (`uv --version`) and with any uv image in a Dockerfile.
-          version: 0.13.10
+          version: 0.13.11
           working-directory: {{#PY_DIR}}{{PY_DIR}}{{/PY_DIR}}{{^PY_DIR}}.{{/PY_DIR}}
           enable-cache: true
           cache-dependency-glob: {{#PY_DIR}}{{PY_DIR}}/{{/PY_DIR}}uv.lock
