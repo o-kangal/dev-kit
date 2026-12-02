@@ -28,6 +28,8 @@ Rulesets are free only on public repositories (or paid plans).
 | Secret scanning and push protection | `gh api -X PATCH $R --input -` with `{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}` |
 | Workflow runs from first-time and external contributors need approval | `gh api -X PUT $R/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors` |
 
+The rulesets have no bypass actors, so nobody, the owner included, can delete or move a `v*` tag while they are active. Check a tag before pushing it; to remove a wrong one, disable the tag ruleset, delete the tag, and enable it again.
+
 CodeQL (`.github/workflows/codeql.yml`) skips its analysis while the repository is private. Leave CodeQL's "default setup" off, since it conflicts with the workflow.
 {{#cloudflare-pages}}
 

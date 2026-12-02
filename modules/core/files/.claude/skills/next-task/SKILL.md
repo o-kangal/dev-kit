@@ -53,6 +53,7 @@ Run, from the repo root:
 
 1. The task's own **Verification** command(s), exactly as written.
 2. The repo-wide checks listed under "Deterministic CLI Commands" in AGENTS.md, once the tooling exists.
+3. If the task lists **Entry Points**, check that each one reaches the feature (a test, or a request against the running app). A capability that no entry point uses isn't done.
 
 If something fails, fix the cause and rerun. The bar is zero errors and zero new warnings.
 

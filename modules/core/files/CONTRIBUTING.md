@@ -4,6 +4,10 @@ Thank you for helping! Bug reports, ideas and pull requests are all welcome. For
 
 ## Getting started
 
+```bash
+git clone https://github.com/{{REPO}}.git
+```
+
 {{#ts}}
 Install Node.js 24+ and pnpm (the version in `packageManager` of `package.json`; `corepack enable` picks it up), then:
 

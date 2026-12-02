@@ -163,7 +163,7 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ### Task 5: Core templates
-- **Status:** ⏳ Pending
+- **Status:** ✅ Completed (2026-12-02)
 - **Type:** Docs
 - **Human Step:** None
 - **Read-Only Context Files:** `CHANGELOG.md`

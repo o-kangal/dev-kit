@@ -22,6 +22,7 @@
 - **Status:** ⏳ Pending
 - **Type:** Setup
 - **Human Step:** None <!-- Or what the owner must do or confirm before this task can be completed. -->
+- **Entry Points:** None <!-- For a feature: every route, screen or command that must use it once the task is done. -->
 - **Read-Only Context Files:** `AGENTS.md`, `SPEC.md`
 - **Target Files (Create/Modify):**
   - `...`
