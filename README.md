@@ -162,7 +162,7 @@ pins.json               pins Dependabot can't see: images, tools, seed packages,
 tests/                  node --test suites for the renderer and the installer
 ```
 
-Every push runs the tests, renders every combination of the optional modules (plus the variables that add jobs) and lints each rendered project's workflows with actionlint, so a template change that breaks one combination fails CI. Workflows that build or check real artifacts (Compose rules, Tauri releases) are also run end to end before they ship, on a scratch project with real Docker and a real Tauri build.
+Every push runs the tests, renders every combination of the optional modules (plus the variables that add jobs) and lints each rendered project's workflows with actionlint and zizmor, so a template change that breaks one combination fails CI. SkillSpector scans every skill in the kit, and third-party code follows the rules in [`SECURITY.md`](SECURITY.md#third-party-code-in-the-kit). Workflows that build or check real artifacts (Compose rules, Tauri releases) are also run end to end before they ship, on a scratch project with real Docker and a real Tauri build.
 
 ## Writing templates
 

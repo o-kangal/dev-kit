@@ -18,12 +18,13 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DAY = 24 * 60 * 60 * 1000;
 const ACTION = /uses: ([\w.-]+\/[\w.-]+)((?:\/[\w.-]+)*)@([0-9a-f]{40}) # (v\d+\.\d+\.\d+)/g;
 // Pins in the tree that must be listed in pins.json: images by digest, `npx` tools, seed packages,
-// and version inputs of setup actions.
+// version inputs of setup actions, and repositories checked out at a commit.
 const SHAPES = [
   /(?:docker\.io|ghcr\.io)\/[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}/g,
   /(?<=npx --yes )[@\w./-]+@\d+\.\d+\.\d+/g,
   /"[\w.-]+==[^"]+"/g,
   /(?<=^\s*)version: \d+\.\d+\.\d+(?=\s*$)/gm,
+  /(?<=^\s*)ref: [0-9a-f]{40} # v?\d+\.\d+\.\d+/gm,
 ];
 
 /** `v1.2.3` or `1.2.3` as numbers; undefined for anything else (pre-releases included). */
@@ -190,7 +191,7 @@ async function checkPins(report, now) {
   for (const pin of pins.pins) {
     const { ripe, waiting } = pick(await releases(pin.source), pin.version, now);
     if (waiting) report('waiting', `${pin.name} ${waiting.version} (pinned ${pin.version}) is younger than a day`);
-    if (ripe) report('behind', `${pin.name} ${pin.version} -> ${ripe.version} (${pin.source}) in ${pin.files.join(', ')}${pin.digest ? '; take the index digest from `docker buildx imagetools inspect`' : ''}`);
+    if (ripe) report('behind', `${pin.name} ${pin.version} -> ${ripe.version} (${pin.source}) in ${pin.files.join(', ')}${pin.digest?.startsWith('sha256:') ? '; take the index digest from `docker buildx imagetools inspect`' : pin.digest ? "; take the release tag's commit" : ''}`);
   }
   for (const vendored of pins.vendored) {
     const head = gh(`repos/${vendored.repo}/commits?path=${encodeURIComponent(vendored.upstreamPath)}&per_page=1`, '--jq', '.[0].sha');

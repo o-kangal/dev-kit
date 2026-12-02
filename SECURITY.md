@@ -23,4 +23,17 @@ Only the latest release (and `main`) receives security fixes. Projects set up wi
 
 ## For maintainers
 
-Checks that run on every change: the test suite (`node --test`), actionlint over the kit's own workflows and every rendered module combination, and gitleaks over the full history.
+Checks that run on every change: the test suite (`node --test`), actionlint and zizmor over the kit's own workflows and every rendered module combination, SkillSpector over every skill in the kit, and gitleaks over the full history. `node scripts/refresh-pins.mjs --check` runs weekly and fails when a pin in `pins.json` is behind.
+
+## Third-party code in the kit
+
+The kit hands its skills and templates to Claude in other people's projects, so a third-party skill, hook or rule set enters the kit only when all of these hold:
+
+1. **Pinned:** copied from a full commit SHA (a release's commit when there are releases), never a branch or `latest`, and released at least a day before it is taken.
+2. **Licensed:** under a license compatible with the kit's MIT license (MIT, Apache-2.0, BSD, ISC, CC0, CC-BY-4.0), with its license file and the upstream URL kept next to it.
+3. **Read in full:** every file, before the commit, by the person committing it. Instructions that reach outside the task (network calls, credential paths, telling the agent to ignore or hide something) are reasons to leave it out, whatever a scanner says.
+4. **SkillSpector clean:** no HIGH or CRITICAL finding in CI's "Skill scan (SkillSpector)" job, with no rule in `.skillspector-baseline.yaml` for it. Baseline rules are only for the kit's own skills, each with a reason.
+5. **Registered:** in `pins.json` (`vendored`: path, repository, upstream path, commit, license, checksum), so tests catch a local edit and the weekly check reports upstream changes.
+6. **Updated by diff:** when the weekly check reports a new upstream commit, the change is read in the compare view it links to and taken in its own pull request, through the same steps; a vendored file is never edited in place.
+
+SkillSpector runs from a reviewed release commit with its own lock file, static analysis only. A clean scan doesn't make a file safe: steps 3 and 6 are the review, the scan is a second pair of eyes.

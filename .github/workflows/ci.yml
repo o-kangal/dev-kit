@@ -1,5 +1,5 @@
 # Every push and pull request: the kit's tests, actionlint and zizmor over every rendered module
-# combination, and gitleaks. Actions are pinned to commit SHAs (the tag is in the comment);
+# combination, SkillSpector over the kit's skills, and gitleaks. Actions are pinned to commit SHAs (the tag is in the comment);
 # Dependabot keeps them current.
 name: CI
 
@@ -41,6 +41,52 @@ jobs:
           audit() { docker run --rm -v "$1:/repo:ro" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --offline --format=plain .; }
           audit "$PWD"
           for dir in "$RUNNER_TEMP"/rendered/*/; do echo "== $dir"; audit "$dir"; done
+
+  skills:
+    name: Skill scan (SkillSpector)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # SkillSpector at a reviewed release commit, installed from its own lock file, so every
+      # dependency is the locked version with its hash. Static analysis only (--no-llm): no model,
+      # no API key. uv comes from Astral's digest-pinned image, as only GitHub's actions are allowed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: NVIDIA/SkillSpector
+          ref: d695bf06922eabf07ba2c4bc0c91d4af932c512a # v2.13.8
+          path: .tools/skillspector
+          persist-credentials: false
+      - name: Install SkillSpector
+        run: |
+          id=$(docker create ghcr.io/astral-sh/uv:0.13.11@sha256:1ea230654c80de5037be1cee4885211349a1cbae3606d4d69c9bd975783759e1)
+          docker cp "$id:/uv" "$RUNNER_TEMP/uv"
+          docker rm "$id"
+          cd .tools/skillspector
+          "$RUNNER_TEMP/uv" sync --frozen --no-dev --python 3.12
+      # Every skill in the kit, its own and vendored ones. Fails on a HIGH or CRITICAL finding that
+      # .skillspector-baseline.yaml doesn't accept (SECURITY.md, "Third-party code in the kit").
+      - name: SkillSpector
+        run: |
+          status=0
+          while read -r skill; do
+            echo "::group::$skill"
+            scan() { .tools/skillspector/.venv/bin/skillspector scan "$skill" --no-llm --baseline .skillspector-baseline.yaml "$@"; }
+            # It exits non-zero on a high score; the verdict below reads the JSON report instead.
+            scan --show-suppressed || true
+            echo "::endgroup::"
+            rm -f "$RUNNER_TEMP/report.json"
+            scan --format json --output "$RUNNER_TEMP/report.json" >/dev/null || true
+            severity=$(jq -r '.risk_assessment.max_issue_severity // empty' "$RUNNER_TEMP/report.json" 2>/dev/null || true)
+            case "$severity" in
+              HIGH | CRITICAL) echo "::error::$skill: $severity finding (see the report above)"; status=1 ;;
+              NONE | LOW | MEDIUM) ;;
+              *) echo "::error::$skill: no verdict in the report"; status=1 ;;
+            esac
+          done < <(find skills modules -name SKILL.md -not -path '*/node_modules/*' -printf '%h\n' | sort)
+          exit "$status"
 
   security:
     name: Secret scan (gitleaks)

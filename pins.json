@@ -1,5 +1,5 @@
 {
-  "$comment": "Every pin Dependabot cannot see: images, tools and seed packages written into templates and the kit's own workflows, and vendored third-party files. `text` is how the pin appears in each of `files` ({name}, {version}, {digest} are filled in). `node scripts/refresh-pins.mjs --check` reports newer releases; tests check that every pin in the tree is listed here and appears where it says. Action SHAs are not listed: the script reads them from the workflows. A vendored entry is { path (in this repository), repo (owner/name), upstreamPath, commit (full SHA), license, sha256 (treeHash in scripts/refresh-pins.mjs) }.",
+  "$comment": "Every pin Dependabot cannot see: images, tools and seed packages written into templates and the kit's own workflows, and vendored third-party files. `text` is how the pin appears in each of `files` ({name}, {version}, {digest} are filled in; `digest` is an image digest or, for a repository checked out at a commit, the commit SHA). `node scripts/refresh-pins.mjs --check` reports newer releases; tests check that every pin in the tree is listed here and appears where it says. Action SHAs are not listed: the script reads them from the workflows. A vendored entry is { path (in this repository), repo (owner/name), upstreamPath, commit (full SHA), license, sha256 (treeHash in scripts/refresh-pins.mjs) }.",
   "pins": [
     {
       "name": "docker.io/anchore/grype",
@@ -18,7 +18,8 @@
       "source": "github:rhysd/actionlint",
       "text": "{name}:{version}@{digest}",
       "files": [
-        ".github/workflows/ci.yml"
+        ".github/workflows/ci.yml",
+        "skills/dev-kit/SKILL.md"
       ]
     },
     {
@@ -41,6 +42,26 @@
       "files": [
         ".github/workflows/ci.yml",
         "modules/core/files/.github/workflows/ci.yml"
+      ]
+    },
+    {
+      "name": "ghcr.io/astral-sh/uv",
+      "version": "0.13.11",
+      "digest": "sha256:1ea230654c80de5037be1cee4885211349a1cbae3606d4d69c9bd975783759e1",
+      "source": "github:astral-sh/uv",
+      "text": "{name}:{version}@{digest}",
+      "files": [
+        ".github/workflows/ci.yml"
+      ]
+    },
+    {
+      "name": "NVIDIA/SkillSpector",
+      "version": "v2.13.8",
+      "digest": "d695bf06922eabf07ba2c4bc0c91d4af932c512a",
+      "source": "github:NVIDIA/SkillSpector",
+      "text": "ref: {digest} # {version}",
+      "files": [
+        ".github/workflows/ci.yml"
       ]
     },
     {

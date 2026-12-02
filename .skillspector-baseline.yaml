@@ -1,0 +1,9 @@
+# SkillSpector findings the kit accepts, read by CI's "Skill scan (SkillSpector)" job. A rule here
+# needs a reason a reviewer can check; vendored skills get none (SECURITY.md, "Third-party code in
+# the kit"). Glob rules match by rule id, the file inside the skill, and the finding's text.
+version: 2
+rules:
+  - id: "TM1"
+    path: "SKILL.md"
+    message: "*rm docs/github-settings.md*"
+    reason: "dev-kit skill: removes two unedited rendered files so init renders them again with the project's actions; the user runs it, and rm of a named file is allowed by the project's permissions"
