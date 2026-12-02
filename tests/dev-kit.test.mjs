@@ -246,6 +246,32 @@ describe('cloudflare-pages', () => {
   });
 });
 
+describe('python', () => {
+  test('the seed pyproject.toml lands in PY_DIR and is project-owned', () => {
+    const root = renderProject(['python'], VARS);
+    assert.ok(root.files.has('pyproject.toml') && root.owned.has('pyproject.toml'));
+    const sub = renderProject(['python'], { ...VARS, PY_DIR: 'backend' });
+    assert.ok(sub.files.has('backend/pyproject.toml') && !sub.files.has('pyproject.toml'));
+    assert.ok(sub.owned.has('backend/pyproject.toml'));
+    assert.match(sub.files.get('backend/pyproject.toml'), /^exclude-newer = "1 day"$/m);
+    assert.doesNotMatch(sub.files.get('backend/pyproject.toml'), /pydantic/);
+    assert.match(renderProject(['python'], { ...VARS, PYDANTIC: 'true' }).files.get('pyproject.toml'), /^plugins = \["pydantic\.mypy"\]$/m);
+  });
+  test('CI, Dependabot, CodeQL and the commands follow PY_DIR', () => {
+    const { files, vars } = renderProject(['python'], { ...VARS, PY_DIR: 'backend' });
+    const ci = files.get('.github/workflows/ci.yml');
+    assert.match(ci, /working-directory: backend\n/);
+    assert.match(ci, /cache-dependency-glob: backend\/uv\.lock/);
+    assert.match(files.get('.github/dependabot.yml'), /package-ecosystem: uv\n {4}directory: \/backend\n/);
+    assert.match(vars.CODEQL_LANGUAGES, /python/);
+    assert.match(files.get('AGENTS.md'), /`uv --directory backend run pytest`/);
+    assert.match(renderProject(['python'], VARS).files.get('.github/workflows/ci.yml'), /working-directory: \.\n/);
+  });
+  test('rejects a PY_DIR that would break the templates', () => {
+    for (const value of ['backend/', './backend', '../backend', '/backend']) assert.throws(() => renderProject(['python'], { ...VARS, PY_DIR: value }), /PY_DIR/, value);
+  });
+});
+
 describe('DOCKER_DIRS', () => {
   const files = (DOCKER_DIRS) => renderProject(['cloudflare-pages'], { ...VARS, DOCKER_DIRS }).files;
   test('is off by default', () => {

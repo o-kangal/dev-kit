@@ -1,0 +1,42 @@
+# Seed from the dev-kit; the project owns this file. Dependencies are exact pins, written by hand
+# (AGENTS.md); Dependabot keeps them current.
+[project]
+name = "app" # TODO(dev-kit): the project's name
+version = "0.0.0"
+requires-python = ">=3.13" # TODO(dev-kit): the Python version the project targets
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pip-audit==2.10.1",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[tool.uv]
+# An application, not a library: no build, no install of the project itself.
+package = false
+# Same supply-chain rule as pnpm's release age: releases under a day old are not used. The lock
+# stores the span, not a date, so it doesn't age.
+exclude-newer = "1 day"
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+# Source files the tests read as data, some invalid on purpose (AGENTS.md, Testing Conventions).
+extend-exclude = ["tests/fixtures"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+exclude = ["^tests/fixtures/", "^\\.venv/"]
+{{#PYDANTIC}}
+plugins = ["pydantic.mypy"]
+{{/PYDANTIC}}

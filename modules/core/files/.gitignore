@@ -11,6 +11,14 @@ dist/
 {{#rust}}
 target/
 {{/rust}}
+{{#python}}
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+{{/python}}
 
 {{#cloudflare-pages}}
 # wrangler's local state and bundles (`wrangler pages dev`)

@@ -19,9 +19,14 @@ pnpm dev
 {{#rust}}
 Install a stable Rust toolchain with `rustup`, then run `cargo build --workspace`.
 {{/rust}}
+{{#python}}
+Install [uv](https://docs.astral.sh/uv/), then run `uv {{#PY_DIR}}--directory {{PY_DIR}} {{/PY_DIR}}sync --locked`; uv installs the Python version `pyproject.toml` asks for.
+{{/python}}
 {{^ts}}
 {{^rust}}
+{{^python}}
 <!-- TODO(dev-kit): how to install and run the project. -->
+{{/python}}
 {{/rust}}
 {{/ts}}
 

@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv sync*)",
+      "Bash(uv lock*)",
+      "Bash(uv run *)",
+      "Bash(uv --directory *)",
+      "Bash(uv tree*)",
+      "Edit({{#PY_DIR}}{{PY_DIR}}/{{/PY_DIR}}**/*.py)",
+      "Edit({{#PY_DIR}}{{PY_DIR}}/{{/PY_DIR}}pyproject.toml)"
+    ],
+    "deny": [
+      "Bash(uv add *)",
+      "Bash(uv pip install *)",
+      "Bash(pip install *)",
+      "Bash(uv sync *--upgrade*)",
+      "Bash(uv lock *--upgrade*)"
+    ]
+  }
+}

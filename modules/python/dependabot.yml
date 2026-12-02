@@ -1,0 +1,10 @@
+  - package-ecosystem: uv
+    directory: /{{PY_DIR}}
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python-minor-and-patch:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5

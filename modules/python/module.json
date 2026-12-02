@@ -1,0 +1,27 @@
+{
+  "description": "uv + Python with ruff, strict mypy, pytest and pip-audit: a seed pyproject.toml (exact pins, one-day release age), CI job, Dependabot for uv, CodeQL for Python.",
+  "vars": {
+    "PY_DIR": {
+      "description": "Directory holding the Python project (pyproject.toml, uv.lock) when it isn't the repository root, e.g. backend",
+      "default": "",
+      "pattern": "^$|^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$"
+    },
+    "PYDANTIC": {
+      "description": "`true` when the project uses pydantic: enables its mypy plugin. Empty otherwise",
+      "default": "",
+      "pattern": "^$|^true$"
+    }
+  },
+  "codeql": [
+    "python"
+  ],
+  "actions": [
+    "astral-sh/setup-uv@*"
+  ],
+  "owned": [
+    "pyproject.toml"
+  ],
+  "paths": {
+    "pyproject.toml": "{{#PY_DIR}}{{PY_DIR}}/{{/PY_DIR}}pyproject.toml"
+  }
+}

@@ -36,9 +36,18 @@ Always run these commands from the repository root:
 - **Rust Tests:** `cargo test --workspace`
 - **Rust Dependency Policy:** `cargo deny check`
 {{/rust}}
+{{#python}}
+- **Python Install:** `uv {{#PY_DIR}}--directory {{PY_DIR}} {{/PY_DIR}}sync --locked`
+- **Python Lint:** `uv {{#PY_DIR}}--directory {{PY_DIR}} {{/PY_DIR}}run ruff check .` and `uv {{#PY_DIR}}--directory {{PY_DIR}} {{/PY_DIR}}run ruff format --check .`
+- **Python Type Check:** `uv {{#PY_DIR}}--directory {{PY_DIR}} {{/PY_DIR}}run mypy .`
+- **Python Tests:** `uv {{#PY_DIR}}--directory {{PY_DIR}} {{/PY_DIR}}run pytest`
+- **Python Audit:** `uv {{#PY_DIR}}--directory {{PY_DIR}} {{/PY_DIR}}run pip-audit`
+{{/python}}
 {{^ts}}
 {{^rust}}
+{{^python}}
 <!-- TODO(dev-kit): install, dev, lint, test and build commands. -->
+{{/python}}
 {{/rust}}
 {{/ts}}
 
@@ -59,6 +68,9 @@ Always run these commands from the repository root:
 - **DO NOT** use TypeScript `any`. Use precise types, or `unknown` with type guards.
 - **DO NOT** install dependencies with `pnpm add` (denied in `.claude/settings.json`). Write them into `package.json` by hand at an exact version published at least a day ago (`npm view <pkg> time`; CI rejects newer ones), then run `pnpm install`.
 {{/ts}}
+{{#python}}
+- **DO NOT** install packages with `uv add` or `pip install` (denied). Write them into `pyproject.toml` by hand at an exact version published at least a day ago (`exclude-newer` rejects newer ones), then run `uv lock` and `uv sync`.
+{{/python}}
 {{#rust}}
 - **DO NOT** install crates with `cargo add` (denied). Write them into `Cargo.toml` by hand at a current version (`cargo search <crate>`), under a license `deny.toml` allows.
 {{/rust}}

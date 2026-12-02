@@ -44,7 +44,7 @@ export function loadModules() {
   for (const name of readdirSync(join(KIT, 'modules')).sort()) {
     const dir = join(KIT, 'modules', name);
     const meta = JSON.parse(readFileSync(join(dir, 'module.json'), 'utf8'));
-    modules.set(name, { name, dir, requires: [], vars: {}, codeql: [], actions: [], owned: [], when: {}, ...meta });
+    modules.set(name, { name, dir, requires: [], vars: {}, codeql: [], actions: [], owned: [], when: {}, paths: {}, ...meta });
   }
   return modules;
 }
@@ -184,6 +184,14 @@ function prettierIgnore(files, owned) {
   ].join('\n');
 }
 
+/**
+ * Where a module file lands in the project: `paths` in module.json maps it to a template, e.g.
+ * { "pyproject.toml": "{{#PY_DIR}}{{PY_DIR}}/{{/PY_DIR}}pyproject.toml" }; otherwise its own path.
+ */
+function targetPath(mod, path, enabled, vars) {
+  return path in mod.paths ? render(mod.paths[path], enabled, vars, `modules/${mod.name}/module.json`) : path;
+}
+
 /** Renders a whole project in memory: Map of project-relative path -> content. */
 export function renderProject(names, given, { settings = true, extras = {} } = {}) {
   const mods = resolveModules(names);
@@ -197,14 +205,15 @@ export function renderProject(names, given, { settings = true, extras = {} } = {
       // `when` in module.json renders a file only while its conditions hold: a variable that is set
       // or a module that is enabled, e.g. { ".prettierrc.json": "PRETTIER", "x.json": ["FUNCTIONS", "ts"] }.
       if (path in mod.when && ![mod.when[path]].flat().every((name) => (/^[a-z]/.test(name) ? enabled.has(name) : vars[name] !== ''))) continue;
-      if (owner.has(path)) throw new KitError(`${path} comes from both ${owner.get(path)} and ${mod.name}.`);
-      owner.set(path, mod.name);
-      files.set(path, render(readFileSync(join(root, path), 'utf8'), enabled, vars, `modules/${mod.name}/files/${path}`));
+      const target = targetPath(mod, path, enabled, vars);
+      if (owner.has(target)) throw new KitError(`${target} comes from both ${owner.get(target)} and ${mod.name}.`);
+      owner.set(target, mod.name);
+      files.set(target, render(readFileSync(join(root, path), 'utf8'), enabled, vars, `modules/${mod.name}/files/${path}`));
     }
   }
   if (settings) files.set(SETTINGS, mergeSettings(mods, enabled, vars, extras));
   files.set(DEPENDABOT, mergeDependabot(mods, enabled, vars));
-  const owned = new Set(mods.flatMap((mod) => mod.owned));
+  const owned = new Set(mods.flatMap((mod) => mod.owned.map((path) => targetPath(mod, path, enabled, vars))));
   if (enabled.has('ts') && vars.PRETTIER) files.set(PRETTIERIGNORE, prettierIgnore(files, owned));
   return { mods, vars, files, owned };
 }

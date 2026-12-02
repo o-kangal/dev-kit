@@ -44,8 +44,9 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 5. **Pages Functions (before Task 9):** ✅ Resolved 2026-12-02: a variable. It became `FUNCTIONS`
    (`true` or empty) rather than `FUNCTIONS_DIR`, because `wrangler pages deploy` has no option for
    the Functions directory and always reads `functions/` from where it runs.
-6. **Python module shape (before Task 10):** `PY_DIR` like `TS_DIR`; pydantic's mypy plugin always
-   or only on request; which tool versions (uv, ruff, mypy, pytest, pip-audit) to pin.
+6. **Python module shape (before Task 10):** ✅ Resolved 2026-12-02: `PY_DIR` like `TS_DIR`;
+   pydantic's mypy plugin with `PYDANTIC`; versions at least a day old at the time (uv 0.13.10,
+   setup-uv v10.4.0, ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, pip-audit 2.10.1).
 
 ---
 
@@ -285,7 +286,7 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ### Task 10: `python` module
-- **Status:** ⏳ Pending
+- **Status:** ✅ Completed (2026-12-02)
 - **Type:** Code + Docs
 - **Human Step:** None
 - **Read-Only Context Files:** `modules/ts/*` (as the pattern), `bin/dev-kit.mjs`

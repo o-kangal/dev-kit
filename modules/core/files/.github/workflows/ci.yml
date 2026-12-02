@@ -63,6 +63,34 @@ jobs:
           command: check
 
 {{/rust}}
+{{#python}}
+  python:
+    name: Python (ruff, mypy, pytest, pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: {{#PY_DIR}}{{PY_DIR}}{{/PY_DIR}}{{^PY_DIR}}.{{/PY_DIR}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          # Dependabot doesn't change this: keep it in step with the uv you use locally
+          # (`uv --version`) and with any uv image in a Dockerfile.
+          version: 0.13.10
+          working-directory: {{#PY_DIR}}{{PY_DIR}}{{/PY_DIR}}{{^PY_DIR}}.{{/PY_DIR}}
+          enable-cache: true
+          cache-dependency-glob: {{#PY_DIR}}{{PY_DIR}}/{{/PY_DIR}}uv.lock
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy .
+      - run: uv run pytest
+      - run: uv run pip-audit
+
+{{/python}}
 {{#cloudflare-pages}}
 {{^ts}}
   site:
@@ -142,6 +170,9 @@ jobs:
 {{#rust}}
       - rust
 {{/rust}}
+{{#python}}
+      - python
+{{/python}}
 {{#DOCKER_DIRS}}
       - docker
 {{/DOCKER_DIRS}}
