@@ -117,7 +117,7 @@ Suggest domain skills for `.claude/skills/` where the project has rules the task
 ### 7. Verify
 
 - `grep -rn "TODO(dev-kit)" .` → only the ones you reported as open.
-- Workflows lint clean: `docker run --rm -v "$PWD:/repo" -w /repo docker.io/rhysd/actionlint:1.7.12 -color=false` (skip with a note if Docker is missing).
+- Workflows lint clean: `docker run --rm -v "$PWD:/repo" -w /repo docker.io/rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color=false` (skip with a note if Docker is missing).
 - `node "$KIT/bin/dev-kit.mjs" check .` → nothing differs or is missing, and no action is unlisted.
 - `git add -n .` → no `docs/private/`, secrets or build output.
 - JSON files parse (`jq . .claude/settings.json`).

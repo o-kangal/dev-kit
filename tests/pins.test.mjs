@@ -34,9 +34,10 @@ describe('pins.json', () => {
       '.github/workflows/audit.yml': `run: docker run ${GHCR}\n`,
       'modules/x/files/deploy.yml': 'run: npx --yes wrangler@4.1.0 deploy\n      version: 0.1.2\n',
       'modules/x/files/pyproject.toml.template': 'dev = ["pytest==9.2.0"]\n',
+      '.github/workflows/scan.yml': `          ref: ${'d'.repeat(40)} # v2.1.0\n`,
     });
     const problems = inventoryProblems(root, { pins: [], vendored: [] });
-    for (const text of [IMAGE, GHCR, 'wrangler@4.1.0', 'version: 0.1.2', '"pytest==9.2.0"']) {
+    for (const text of [IMAGE, GHCR, 'wrangler@4.1.0', 'version: 0.1.2', '"pytest==9.2.0"', `ref: ${'d'.repeat(40)} # v2.1.0`]) {
       assert.ok(problems.some((problem) => problem.includes(`${text} is not listed`)), `${text} was not reported`);
     }
   });
