@@ -220,6 +220,34 @@ describe('CC Safety Net policy', () => {
   });
 });
 
+describe('security', () => {
+  const pins = JSON.parse(readFileSync(new URL('../pins.json', import.meta.url), 'utf8'));
+  const owasp = pins.vendored.find((entry) => entry.repo === 'agamm/claude-code-owasp');
+  const target = '.claude/skills/owasp-security/';
+  const vendored = (path) => readFileSync(new URL(`../${owasp.path}/${path}`, import.meta.url), 'utf8');
+  test('renders the vendored OWASP skill byte for byte, kit-managed', () => {
+    const { files, owned } = renderProject(['security'], VARS);
+    const skill = [...files.keys()].filter((path) => path.startsWith(target)).sort();
+    assert.deepEqual(skill.map((path) => path.slice(target.length)), [
+      'LICENSE', 'SKILL.md', 'UPSTREAM.md',
+      'reference/config-and-supply-chain.md', 'reference/languages.md', 'reference/owasp-report.md', 'reference/review-checklist.md',
+    ]);
+    for (const path of skill) {
+      assert.equal(files.get(path), vendored(path.slice(target.length)), `${path} differs from the vendored file`);
+      assert.ok(!owned.has(path), `${path} is project-owned, so updates would not bring upstream changes`);
+    }
+  });
+  test('names its upstream commit and license next to the skill', () => {
+    assert.match(vendored('UPSTREAM.md'), new RegExp(`https://github\\.com/${owasp.repo}\\b[^]*\`${owasp.commit}\`[^]*\`${owasp.upstreamPath}\``));
+    assert.match(vendored('LICENSE'), /^MIT License\n/);
+  });
+  test('the skill is denied to edits, and absent without the module', () => {
+    const deny = JSON.parse(renderProject(['security'], VARS).files.get('.claude/settings.json')).permissions.deny;
+    assert.ok(deny.includes('Edit(.claude/skills/owasp-security/**)'));
+    assert.ok(![...renderProject([], VARS).files.keys()].some((path) => path.startsWith(target)));
+  });
+});
+
 describe('destructive commands', () => {
   // Every module at once, so their allow rules are checked against the denies too.
   const { deny, allow } = JSON.parse(renderProject(combinations().at(-1), VARS).files.get('.claude/settings.json')).permissions;

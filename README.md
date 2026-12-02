@@ -7,7 +7,7 @@
 
 **A development system for building software with [Claude Code](https://claude.com/claude-code), packaged so every new project starts with it on day one.**
 
-One command sets up a project the way I want every project to work: a plan an agent can follow one task at a time, tight permissions for what the agent may touch, CI that scans for secrets and vulnerable code, pinned and automatically updated dependencies, protected branches and documented release steps. Optional modules add the same depth for TypeScript, Rust, Python, Docker Compose, Cloudflare Pages and Tauri desktop releases.
+One command sets up a project the way I want every project to work: a plan an agent can follow one task at a time, tight permissions for what the agent may touch, CI that scans for secrets and vulnerable code, pinned and automatically updated dependencies, protected branches and documented release steps. Optional modules add the same depth for TypeScript, Rust, Python, Docker Compose, Cloudflare Pages and Tauri desktop releases, and OWASP knowledge for security reviews.
 
 ## Contents
 
@@ -114,6 +114,7 @@ Modules come in layers that combine freely:
 - **Deploy modules** (`cloudflare-pages`) publish a directory, whatever made it: plain HTML, a framework build, any language's output.
 - **Runtime modules** (`compose`) run the project's services together: CI validates the Docker Compose file, keeps ports on `127.0.0.1` and secrets scoped per service, and builds and scans every image.
 - **Release modules** (`tauri`) package and release an app: `tauri` builds a Tauri desktop app's Linux packages from a version tag, and brings `rust` and `ts` with it.
+- **Review modules** (`security`) give Claude knowledge to review code against: the OWASP skill, vendored from upstream at a pinned commit.
 - **Frameworks** (React, Astro, …) are not modules. The framework's own scaffolder sets them up, and their rules go into project skills.
 
 So a plain HTML site is `cloudflare-pages` alone, an Astro site is `ts` + `cloudflare-pages`, and a Rust/WASM site is `rust` + `cloudflare-pages`.
@@ -128,6 +129,7 @@ A module is added when a real project needs it, built from what that project nee
 | `python` | uv + Python: a seed `pyproject.toml` in `PY_DIR` (exact pins, one-day `exclude-newer`, ruff, strict mypy with optional pydantic plugin, pytest); CI job (ruff, mypy, pytest, pip-audit); Dependabot for uv; CodeQL for Python |
 | `compose` | Docker Compose: CI validates `COMPOSE_FILE` with `.env.example`, rejects ports beyond `127.0.0.1` and `env_file`, and builds and scans every image with Grype (with `DOCKER_DIRS`, Dependabot also updates the Dockerfiles); Dependabot for the file's images; project-owned seeds for an allowlist `.dockerignore` and `.env.example`; `docker compose` permissions without `down -v` |
 | `tauri` (requires `rust`, `ts`) | `.github/workflows/release.yml`: a `v*` tag builds AppImage, deb and rpm on Ubuntu 22.04 and drafts a GitHub Release, after checking the version in `tauri.conf.json`, `Cargo.toml` and `package.json` against the tag and a dated `CHANGELOG.md` section (the release notes); `SHA256SUMS`, build provenance while public, AppImage update information with a checked `.zsync`; optional signed updater files and `latest.json` (`TAURI_UPDATER`); a dry run by hand. CI's Rust job installs the system libraries in `.github/tauri-packages.txt` from a cache |
+| `security` | `.claude/skills/owasp-security`: OWASP Top 10:2025, ASVS 5.0 and the LLM and Agentic Top 10 (2026), with a review workflow, per-language pitfalls and a config and supply-chain reference; vendored unchanged from [agamm/claude-code-owasp](https://github.com/agamm/claude-code-owasp) (MIT) at the commit `pins.json` records, denied to edits, updated through the kit |
 | `cloudflare-pages` | Deploy of `DIST_DIR` to Cloudflare Pages from CI after every check passes on `main`, with an optional `BUILD_COMMAND`; wrangler through `npx`, so no `package.json` is needed; a CI job that checks the published folder when there is no `ts`; a post-deploy check that the live page is exactly the built one; `docs/deploy.md` |
 
 Files a project rewrites after setup (`AGENTS.md`, `SPEC.md`, `TASKS.md`, `README.md`, …) are listed as `owned` in their `module.json`. `check` skips them unless you pass `--all`. It also counts, without listing, files that differ only in action pins (the commit SHA and tag comment Dependabot bumps); `--all` lists them too.

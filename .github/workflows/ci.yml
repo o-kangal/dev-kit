@@ -75,8 +75,8 @@ jobs:
           "$RUNNER_TEMP/uv" sync --frozen --no-dev --python 3.12
       # Every skill in the kit, its own and third-party ones. Fails on a HIGH or CRITICAL finding
       # that the baseline doesn't accept: .skillspector-baseline.yaml for the kit's own skills,
-      # .skillspector-third-party.yaml (exact fingerprints only) for the rest (SECURITY.md,
-      # "Third-party code in the kit").
+      # .skillspector-third-party.yaml (exact fingerprints only) for the rest, which are the
+      # vendored paths in pins.json and the plugin's skill (SECURITY.md, "Third-party code in the kit").
       - name: SkillSpector
         run: |
           status=0
@@ -95,7 +95,14 @@ jobs:
               *) echo "::error::$skill: no verdict in the report"; status=1 ;;
             esac
           done < <(
-            find skills modules -name SKILL.md -not -path '*/node_modules/*' -printf '.skillspector-baseline.yaml %h\n'
+            vendored=$(jq -r '.vendored[].path' pins.json)
+            find skills modules -name SKILL.md -not -path '*/node_modules/*' -printf '%h\n' | while read -r dir; do
+              if grep -qxF "$dir" <<<"$vendored"; then
+                echo ".skillspector-third-party.yaml $dir"
+              else
+                echo ".skillspector-baseline.yaml $dir"
+              fi
+            done
             find .tools/cc-safety-net/skills -name SKILL.md -printf '.skillspector-third-party.yaml %h\n'
           )
           exit "$status"

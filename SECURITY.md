@@ -38,4 +38,6 @@ The kit hands its skills and templates to Claude in other people's projects, so 
 
 SkillSpector runs from a reviewed release commit with its own lock file, static analysis only. A clean scan doesn't make a file safe: steps 3 and 6 are the review, the scan is a second pair of eyes.
 
+The OWASP skill in the `security` module (agamm/claude-code-owasp at `e6ba0f4`) was taken this way: four Markdown files, no scripts, read in full. SkillSpector flags it HIGH, as it quotes the patterns it teaches reviewers to flag (`curl | sh`, privileged containers, a Docker socket mount); each such line is an exact fingerprint in `.skillspector-third-party.yaml`, and so are the scanner's notes that its parser could not resolve every example in two of the reference files.
+
 Built code (a bundled plugin) is read through its source: the pinned tree must be what the release's own workflow built from the tag, checked by rebuilding it from the tag and comparing every file, and the source is read for what it reaches outside the task (network, processes, files it writes). CC Safety Net v2.9.0 was taken this way: its plugin tree, rebuilt from `v2.9.0` with `bun run build:plugin`, matches commit `d678097` file for file; the hook loads no network module, runs only `git config` (and `getconf` on macOS), and writes only its own redacted audit log under `~/.cc-safety-net/logs`.

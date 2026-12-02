@@ -141,5 +141,14 @@
       ]
     }
   ],
-  "vendored": []
+  "vendored": [
+    {
+      "path": "modules/security/files/.claude/skills/owasp-security",
+      "repo": "agamm/claude-code-owasp",
+      "upstreamPath": ".claude/skills/owasp-security",
+      "commit": "e6ba0f46e30664cd3f8eca410e673675548aa4d7",
+      "license": "MIT",
+      "sha256": "e8b85795452ff18d083f1a7a7cb31eb759ed5f06db03d892c4f7f959ab62bed9"
+    }
+  ]
 }

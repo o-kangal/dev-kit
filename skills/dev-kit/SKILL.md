@@ -1,6 +1,6 @@
 ---
 name: dev-kit
-description: Set up a project with the dev-kit development system (AGENTS.md, SPEC.md, TASKS.md, the next-task skill, Claude permissions, CI with gitleaks and CodeQL, Dependabot, rulesets, security docs, optional TypeScript / Rust / Python / Docker Compose / Cloudflare Pages / Tauri modules) together with the user, deciding every choice with them; add or remove modules later; or update a project to the newest kit. Use when the user says "/dev-kit", "add the dev kit to this project", "set up our workflow here", "bootstrap this project", "start a new project", "update the dev kit", or starts work in a repository without AGENTS.md and TASKS.md.
+description: Set up a project with the dev-kit development system (AGENTS.md, SPEC.md, TASKS.md, the next-task skill, Claude permissions, CI with gitleaks and CodeQL, Dependabot, rulesets, security docs, optional TypeScript / Rust / Python / Docker Compose / Cloudflare Pages / Tauri / security review modules) together with the user, deciding every choice with them; add or remove modules later; or update a project to the newest kit. Use when the user says "/dev-kit", "add the dev kit to this project", "set up our workflow here", "bootstrap this project", "start a new project", "update the dev kit", or starts work in a repository without AGENTS.md and TASKS.md.
 argument-hint: "init | add <module> | remove <module> | update | status"
 ---
 
@@ -55,6 +55,7 @@ Explain the three layers, because this is where the choice usually goes wrong:
 - **Deploy modules** (`cloudflare-pages`) publish a directory and don't care how it was made: plain HTML, a framework build, any language's output. They take a build command and an output directory.
 - **Runtime modules** (`compose`) run the project's services together, whatever languages they are written in: `compose` checks and builds a Docker Compose setup in CI.
 - **Release modules** (`tauri`) package and release an app: `tauri` builds a Tauri desktop app's Linux packages from a version tag. It needs `rust` and `ts`, which it enables by itself.
+- **Review modules** (`security`) add knowledge rather than checks: `security` brings the OWASP skill (`.claude/skills/owasp-security`), which Claude loads when it reviews code for security or writes authentication, input handling, crypto, config, CI or LLM features. Recommend it for anything that handles users, data, money or an LLM. It is vendored from upstream unchanged and denied to edits; changes to it come with kit updates.
 - **Frameworks** (React, Astro, Svelte, …) aren't kit modules. The project is scaffolded by the framework's own tool (`pnpm create vite`, `pnpm create astro`); its specific rules can become a project skill later. If the stack itself is still open (a rewrite in another framework or language), discuss it now, or leave it as an Open Decision and choose only the modules that hold either way.
 
 Questions in this round: the modules (multi-select, with a recommendation built from step 1). If the modules a project needs don't exist in the kit (Go, another host), say so, set up `core`, and offer to add the module to the kit afterwards ("Changing the kit itself").
