@@ -19,9 +19,9 @@
     "astral-sh/setup-uv@*"
   ],
   "owned": [
-    "pyproject.toml"
+    "pyproject.toml.template"
   ],
   "paths": {
-    "pyproject.toml": "{{#PY_DIR}}{{PY_DIR}}/{{/PY_DIR}}pyproject.toml"
+    "pyproject.toml.template": "{{#PY_DIR}}{{PY_DIR}}/{{/PY_DIR}}pyproject.toml"
   }
 }
