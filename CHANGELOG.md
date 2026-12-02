@@ -2,7 +2,9 @@
 
 All notable changes to the kit. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Projects record the version they were set up with in `.dev-kit.json`; `/dev-kit update` reads this file from there.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-02
+
+Projects take the kit-managed changes with `/dev-kit update`; entries that name project-owned files (`AGENTS.md`) are applied by hand. Action pins are unchanged: the newer `actions/setup-node` v7.2.0 and `astral-sh/setup-uv` v10.4.1 (and uv 0.13.11) were still younger than a day and wait for the next update.
 
 ### Added
 
