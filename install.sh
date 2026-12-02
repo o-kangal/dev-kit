@@ -131,7 +131,7 @@ if ! $uninstall; then
   an agent-ready plan (AGENTS.md, SPEC.md, TASKS.md and the next-task skill),
   Claude permissions, CI with secret scanning and CodeQL, Dependabot, rulesets,
   security docs, and modules for TypeScript, Rust, Python, Docker Compose,
-  Cloudflare Pages and Tauri desktop releases.
+  Cloudflare Pages, Tauri desktop releases and OWASP security reviews.
 
   In a project, say ${bold}/dev-kit init${reset} (or "add the dev kit to this project").
   Claude looks at the repository, decides every choice with you, and writes

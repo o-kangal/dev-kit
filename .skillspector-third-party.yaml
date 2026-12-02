@@ -13,3 +13,80 @@ fingerprints:
     rule_id: TM1
     file: SKILL.md
     reason: "False positive: names git reset --hard as the command to avoid, in favour of git stash; the skill runs only when the user invokes it"
+  # owasp-security (agamm/claude-code-owasp e6ba0f4), a security review reference: every finding
+  # below is a pattern the skill names as one to flag or avoid, quoted from its examples. The AE1
+  # entries mark the scanner's own parse limit on two reference files, which were read in full.
+  # SKILL.md:13 "[`reference/languages.md`](reference/languages.md): per-language pitfalls ..."
+  - hash: sha256:608e6804a618504a88dd3a019f5d236953a50ecb628b7c3aa89ba4a9b0369ac3
+    rule_id: AE1
+    file: SKILL.md
+    reason: "Coverage note, not a finding: the bounded parser could not resolve every example in reference/languages.md, which was read in full before vendoring"
+  # SKILL.md:35 "The language section of `languages.md`;"
+  - hash: sha256:60c6dfee575b8e07ac40a30ee11ac9bf146e678979336e632334a03a4caad472
+    rule_id: AE1
+    file: SKILL.md
+    reason: "Coverage note, not a finding: the bounded parser could not resolve every example in reference/languages.md, which was read in full before vendoring"
+  # SKILL.md:15 "[`reference/owasp-report.md`](reference/owasp-report.md): attack vectors, mitigations ..."
+  - hash: sha256:b6735151b9c159bc7bd418eab013259d04bbb7aa6e3135e17336e8087bae8e78
+    rule_id: AE1
+    file: SKILL.md
+    reason: "Coverage note, not a finding: the bounded parser could not resolve every example in reference/owasp-report.md, which was read in full before vendoring"
+  # SKILL.md:37 "sections of `owasp-report.md` if the code calls a model or runs an agent."
+  - hash: sha256:c0fe895de4262d78f83634aa039f8e110b384bffb70ee5753066de54ad141263
+    rule_id: AE1
+    file: SKILL.md
+    reason: "Coverage note, not a finding: the bounded parser could not resolve every example in reference/owasp-report.md, which was read in full before vendoring"
+  # SKILL.md:123 "translate 2025 IDs with the table in `owasp-report.md` and cite 2026 IDs only."
+  - hash: sha256:1b34e8cfd7251252ea0cebe69398b8b88583a2e72aec8022c4450bed48ccee9a
+    rule_id: AE1
+    file: SKILL.md
+    reason: "Coverage note, not a finding: the bounded parser could not resolve every example in reference/owasp-report.md, which was read in full before vendoring"
+  # SKILL.md:206 "[`reference/owasp-report.md`](reference/owasp-report.md) for the chapter map."
+  - hash: sha256:c3cc87017611b54161bf434105da4fcad34781d31d1449e85734d17f608eae01
+    rule_id: AE1
+    file: SKILL.md
+    reason: "Coverage note, not a finding: the bounded parser could not resolve every example in reference/owasp-report.md, which was read in full before vendoring"
+  # reference/config-and-supply-chain.md:40 "| Registry config | `.npmrc`, `pip.conf`, ... |"
+  - hash: sha256:2d08ae430d9041dc899138ad70cd21901312ee1ea28e103f09c1fe9674193ad3
+    rule_id: PE3
+    file: reference/config-and-supply-chain.md
+    reason: "False positive: lists .npmrc among the files a reviewer should look at; nothing reads it"
+  # reference/config-and-supply-chain.md:255 "# UNSAFE .npmrc - private scope resolvable from the public registry"
+  - hash: sha256:3faf9fae372ed08c0b1edba6bd2c5f2ee3fe16cfb3143e6c48f9a7b6590f4a4a
+    rule_id: PE3
+    file: reference/config-and-supply-chain.md
+    reason: "False positive: an example .npmrc labelled UNSAFE, showing dependency confusion; nothing reads a real one"
+  # reference/config-and-supply-chain.md:83 "- `curl ... | sh` in a build step - unverified remote code at build time"
+  - hash: sha256:97f3939ac45d7765ee8c9b18be08cc5b22d154245e234f9c263442cf132e9747
+    rule_id: SC2
+    file: reference/config-and-supply-chain.md
+    reason: "False positive: names curl | sh as a Dockerfile pattern to flag; nothing is fetched"
+  # reference/config-and-supply-chain.md:84 "- `--privileged`, `network_mode: host`, or docker socket mounts (`/var/run/docker.sock`) in compose files"
+  - hash: sha256:36d65c9409d99941b11b25564799469d456476d36cb6e3075d50b9840de95bc1
+    rule_id: PE4
+    file: reference/config-and-supply-chain.md
+    reason: "False positive: names a Docker socket mount as a Compose pattern to flag"
+  - hash: sha256:c992b275770d16d204007652575fc2f95b79060eec5a575bb8f137785a376789
+    rule_id: PE5
+    file: reference/config-and-supply-chain.md
+    reason: "False positive: names --privileged as a Compose pattern to flag"
+  # reference/config-and-supply-chain.md:98 "privileged: true              # full host access" (in the UNSAFE Kubernetes example)
+  - hash: sha256:1b3b396a6ff684d6a99830da042fcc7770ed8a36639c09502b6d785c828cbc12
+    rule_id: TM4
+    file: reference/config-and-supply-chain.md
+    reason: "False positive: part of a Kubernetes manifest labelled UNSAFE, contrasted with a safe one"
+  # reference/config-and-supply-chain.md:108 "hostPath: { path: / }           # the entire node filesystem" (same UNSAFE example)
+  - hash: sha256:688347e57c8a5e2e1cd25ecaca14f8aa7dd3001849ffc3b766fcf4d76b1b0d5d
+    rule_id: TM4
+    file: reference/config-and-supply-chain.md
+    reason: "False positive: part of a Kubernetes manifest labelled UNSAFE, contrasted with a safe one"
+  # reference/config-and-supply-chain.md:132 "**Check for:** `privileged: true`, `hostNetwork`/`hostPID`/`hostPath`, ..."
+  - hash: sha256:1da439aa0da439a9ff724355649e6bb6ef480c65c5fb27b69793dadf4e7c8fa2
+    rule_id: TM4
+    file: reference/config-and-supply-chain.md
+    reason: "False positive: names privileged pods as a pattern to flag"
+  # reference/owasp-report.md:1024 "- Execute generated code in sandboxed environments"
+  - hash: sha256:112ae11ca61cd760f456e51f2777d516307c05553551e77580eac9b5a0e80ebd
+    rule_id: OH1
+    file: reference/owasp-report.md
+    reason: "False positive: mitigation advice for ASI05, to sandbox generated code; the skill runs nothing"
