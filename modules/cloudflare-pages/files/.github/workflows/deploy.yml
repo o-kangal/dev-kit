@@ -64,6 +64,7 @@ jobs:
       - if: steps.target.outputs.deploy == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
+          # Dependabot doesn't change this: keep it in step with ci.yml.
           node-version: 24
           # No dependency cache: a deploy installs from the lockfile alone.
           package-manager-cache: false

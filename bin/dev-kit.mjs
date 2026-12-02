@@ -11,7 +11,7 @@
 //   {{^module}} ... {{/module}}   lines kept only when the module is not enabled
 //   {{#VAR}} ... {{/VAR}}         lines kept only when the variable is not empty ({{^VAR}}: when it is)
 //   all forms also work inside one line: `text{{#rust}} more text{{/rust}}`
-//   automatic: DATE, YEAR, DEV_KIT_VERSION, CODEQL_LANGUAGES and ALLOWED_ACTIONS (from module.json)
+//   automatic: DATE, YEAR, DEV_KIT_VERSION, CODEQL_LANGUAGES and ALLOWED_ACTIONS (from module.json), DOCKER_DIRECTORIES (from DOCKER_DIRS)
 //
 // Project additions live in `.dev-kit.json` under `project` and are merged into what is rendered:
 //   { "project": { "permissions": { "allow": [], "deny": [] }, "actions": ["owner/repo@*"] } }
@@ -89,6 +89,8 @@ export function resolveVars(mods, given, extras = {}) {
     DEV_KIT_VERSION: VERSION,
     CODEQL_LANGUAGES: `[${languages.join(', ')}]`,
     ALLOWED_ACTIONS: JSON.stringify(actions),
+    // Dependabot's `directories` for DOCKER_DIRS: `backend .` -> ["/backend", "/"].
+    DOCKER_DIRECTORIES: JSON.stringify((vars.DOCKER_DIRS ?? '').split(' ').filter(Boolean).map((dir) => (dir === '.' ? '/' : `/${dir}`))),
   };
 }
 

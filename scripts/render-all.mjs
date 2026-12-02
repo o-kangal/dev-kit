@@ -14,3 +14,8 @@ for (let mask = 0; mask < 2 ** optional.length; mask++) {
   execFileSync('git', ['init', '-q', dir]);
   console.log(dir);
 }
+// Variables that add jobs, rendered once with every module so they are linted too.
+const dir = join(out, 'all+docker');
+init(dir, { modules: optional, vars: { ...vars, DOCKER_DIRS: 'backend .' }, log: () => {} });
+execFileSync('git', ['init', '-q', dir]);
+console.log(dir);

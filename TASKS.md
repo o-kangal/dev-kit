@@ -36,9 +36,9 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 2. **Where the recipes live (before Task 4):** ✅ Resolved 2026-12-02: a kit-managed
    `docs/recipes.md` that `next-task` points to, so the skill stays short and recipes are read
    only when needed.
-3. **Docker image builds in CI (before Task 7):** a variable that adds a `docker build` job, or a
-   skill note to build a Dependabot `docker` PR locally? The renderer cannot see whether a
-   Dockerfile exists.
+3. **Docker image builds in CI (before Task 7):** ✅ Resolved 2026-12-02: a core variable,
+   `DOCKER_DIRS`, adds a `docker build` job, so a Dependabot `docker` PR is tested by CI rather
+   than by a note someone may forget.
 4. **Prettier in `ts` (before Task 8):** a variable (`PRETTIER`, empty by default) or init guidance only?
 5. **Pages Functions (before Task 9):** a variable (`FUNCTIONS_DIR`, empty by default) bringing
    the permission, `functions/tsconfig.json` and the typecheck note?
@@ -212,7 +212,7 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ### Task 7: Docker-related rules in core
-- **Status:** ⏳ Pending
+- **Status:** ✅ Completed (2026-12-02)
 - **Type:** Code + Docs
 - **Human Step:** None
 - **Read-Only Context Files:** `modules/core/dependabot.yml`
@@ -340,7 +340,8 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ## Deferred
-- Docker/Compose module (allowlist `.dockerignore`, image tag plus digest, non-root user,
+- Docker/Compose module (a `docker-compose` Dependabot entry for Compose files that pin images,
+  allowlist `.dockerignore` shipped as a file, image tag plus digest, non-root user,
   healthchecks with `service_healthy`, `cap_drop`, `no-new-privileges`, ports on `127.0.0.1`,
   only the env vars a service reads): when a project needs it.
 - Desktop module (AppImage update information, `.zsync` verification in the release job): when a

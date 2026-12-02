@@ -7,3 +7,25 @@
     groups:
       actions:
         patterns: ['*']
+{{#DOCKER_DIRS}}
+
+  - package-ecosystem: docker
+    directories: {{DOCKER_DIRECTORIES}}
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # A new major of a base image, or a new minor where the minor is the release line (Python
+    # 3.x, nginx stable vs. mainline), is a migration: move it by hand, in step with CI and the
+    # code. Add an entry here for other release-line images.
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
+      - dependency-name: python
+        update-types: [version-update:semver-minor]
+      - dependency-name: nginx
+        update-types: [version-update:semver-minor]
+    groups:
+      docker:
+        patterns: ['*']
+{{/DOCKER_DIRS}}

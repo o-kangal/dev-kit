@@ -12,6 +12,11 @@
     },
     "REPO": {
       "description": "GitHub repository, owner/name, e.g. o-kangal/portfolio"
+    },
+    "DOCKER_DIRS": {
+      "description": "Directories that hold a Dockerfile and are its build context, separated by spaces, e.g. `backend frontend` or `.`; CI builds each image and Dependabot updates its base images. Empty when there is none",
+      "default": "",
+      "pattern": "^$|^(\\.|[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*)( (\\.|[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*))*$"
     }
   },
   "owned": [

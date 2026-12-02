@@ -28,6 +28,8 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
+          # Dependabot doesn't change this: keep it in step with `engines` in package.json and the
+          # other workflows (docs/recipes.md, "Moving to a new Node major").
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
@@ -89,6 +91,27 @@ jobs:
 
 {{/ts}}
 {{/cloudflare-pages}}
+{{#DOCKER_DIRS}}
+  docker:
+    name: Docker images (build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Builds every image, so a Dependabot base-image update is tested before it is merged.
+      - name: docker build
+        env:
+          DIRS: {{DOCKER_DIRS}}
+        run: |
+          for dir in $DIRS; do
+            echo "::group::$dir"
+            docker build --pull "$dir"
+            echo "::endgroup::"
+          done
+
+{{/DOCKER_DIRS}}
   security:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-24.04
@@ -119,6 +142,9 @@ jobs:
 {{#rust}}
       - rust
 {{/rust}}
+{{#DOCKER_DIRS}}
+      - docker
+{{/DOCKER_DIRS}}
       - security
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:

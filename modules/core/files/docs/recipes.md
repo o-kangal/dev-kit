@@ -23,6 +23,13 @@ gh run watch <databaseId> --exit-status
 - **Every PR red because of one advisory.** When the audit step fails on a transitive advisory, no Dependabot PR can pass. Open one PR yourself that takes the stuck updates together and fixes the advisory with an exact-pinned override in the package manager, explain the override in the PR body, and merge it once green. Dependabot closes the PRs it superseded by itself.
 - **Grouped updates that are too big** (a new major of a runtime, a mainline release line): add an `ignore` rule in `.github/dependabot.yml` rather than closing the PR again and again. Dependabot closes the superseded PR when the config changes.
 
+## Docker images
+
+- **Pin base images by tag and index digest:** `FROM python:3.13.5-slim@sha256:…`. Take the digest from the top `Digest:` line of `docker buildx imagetools inspect <tag>`, which is the multi-arch index. A platform manifest digest stops matching the tag.
+- **Dependabot `docker` PRs:** the `docker` CI job builds every image in `DOCKER_DIRS`, so a green PR has built the new base. A major (or a Python or nginx minor) is ignored in `.github/dependabot.yml`; move it by hand together with CI and the code.
+- **Versions Dependabot never touches:** inputs such as `node-version` or a setup action's `version:` don't move with the images. When an image moves a tool (a new Node or uv in the base image), update the matching input in the workflows in the same PR; the comment next to each input names what it follows.
+- **Build context:** a `.dockerignore` that starts with `*` and lists what the image needs with `!` entries keeps `.env` and other local files out of the context, whatever is added to the directory later.
+
 ## No force-push
 
 Force-pushing is denied and the `main` ruleset blocks non-fast-forward pushes. When a branch must be rebased after its base changed:

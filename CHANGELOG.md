@@ -17,6 +17,7 @@ All notable changes to the kit. The format follows [Keep a Changelog](https://ke
 - After adding to `project.actions`, re-render `scripts/apply-github-settings.sh` (delete it, run `init`) or merge it with `check --diff`; init's permissions step does this for the first render.
 - `/dev-kit init`: the first-push warning covers Dependabot's update job and the `@dependabot rebase` its PRs need afterwards; the `gh repo create` line comes filled in with description and homepage; the settings step runs the script.
 - New dependencies: pick a version at least a day old (`npm view <pkg> time`), in `next-task` and the `ts` guardrail in `AGENTS.md` (apply by hand).
+- `DOCKER_DIRS` (core, optional): the directories that hold a Dockerfile. It adds a `docker` CI job that builds every image (deploy waits for it) and a Dependabot `docker` entry that ignores base-image majors and Python and nginx minors. `docs/recipes.md` gains "Docker images" (index digests, Dependabot PRs, inputs Dependabot never touches, an allowlist `.dockerignore`), and `node-version` inputs carry a "keep in step" comment.
 
 ### Fixed
 

@@ -62,6 +62,7 @@ Questions in this round: the modules (multi-select, with a recommendation built 
 Only what the chosen modules need, each with a proposed value from step 1:
 
 - `NAME`, `DESCRIPTION`, `REPO`.
+- `DOCKER_DIRS`, when the project has Dockerfiles: the directories that hold one and are its build context (`backend frontend`, or `.`). CI then builds every image and Dependabot updates the base images, with majors (and Python or nginx minors) ignored. A Dockerfile built from a parent context doesn't fit; say so and leave it out. Base images are pinned as exact tag plus the index digest (`docker buildx imagetools inspect <tag>`, the top `Digest:`).
 - For `ts`: `TS_DIR`, left empty when the package is at the repository root. With a subdirectory (`frontend`), the root needs a pnpm workspace whose scripts delegate to it, because CI and AGENTS.md run from the root; plan that for the first task.
 - For `cloudflare-pages`: `SITE_URL`, `CF_PROJECT`, `BUILD_COMMAND` (empty for files deployed as they are) and `DIST_DIR`. A site without a build needs its pages in their own folder, never the repository root, which would publish `.git` and the docs. If that means moving files, say so here.
 - **License**: MIT (permissive), AGPL-3.0 (changes must stay open, also when run as a service), or none (all rights reserved). For a site or portfolio, also ask whether the content (texts, images, CV) stays all rights reserved while the code is MIT.

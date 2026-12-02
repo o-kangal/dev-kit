@@ -184,6 +184,25 @@ describe('unlisted actions', () => {
   });
 });
 
+describe('DOCKER_DIRS', () => {
+  const files = (DOCKER_DIRS) => renderProject(['cloudflare-pages'], { ...VARS, DOCKER_DIRS }).files;
+  test('is off by default', () => {
+    const { files: rendered } = renderProject([], VARS);
+    assert.doesNotMatch(rendered.get('.github/workflows/ci.yml'), /docker build/);
+    assert.doesNotMatch(rendered.get('.github/dependabot.yml'), /package-ecosystem: docker/);
+  });
+  test('adds the build job, makes deploy wait for it, and lists the directories for Dependabot', () => {
+    const rendered = files('backend/api .');
+    const ci = rendered.get('.github/workflows/ci.yml');
+    assert.match(ci, /DIRS: backend\/api \.\n/);
+    assert.match(ci, /needs:\n(?: {6}- \w+\n)*? {6}- docker\n/);
+    assert.match(rendered.get('.github/dependabot.yml'), /package-ecosystem: docker\n {4}directories: \["\/backend\/api","\/"\]/);
+  });
+  test('rejects values that would break the workflow', () => {
+    for (const bad of ['../x', '/abs', 'a;b', 'a  b', ' a']) assert.throws(() => files(bad), /DOCKER_DIRS/, bad);
+  });
+});
+
 describe('apply-github-settings.sh', () => {
   test('renders to valid bash with the repository and the allowed actions in every combination', () => {
     combinations().forEach((modules, index) => {
