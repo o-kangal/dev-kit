@@ -12,6 +12,14 @@ It is not a hard boundary. A command that reads files without naming them (`grep
 - Never ask the agent to inspect `.env`; describe the variable instead, and keep `.env.example` complete with placeholders.
 - A new secret file type (a `.p12`, a service-account `.json`) gets its own `Read(...)` deny in `.dev-kit.json` under `project.permissions.deny`.
 
+It also denies commands that destroy work which can't be recovered: recursive `rm` in its common spellings, `find` with `-delete` or `-exec rm`, `git clean`, discarding changes (`git checkout -- …`, `git checkout .`, `git restore`, `git checkout -f`, `git switch -f` or `--discard-changes`), dropping stashes, `git reset --hard`, and force pushes (`--force`, `-f`, a `+` refspec). Claude Code checks every part of a chained command (`&&`, `;`, pipes, `$(…)`), so `cd build && rm -rf .` is denied too. What to do instead:
+
+- Scratch work goes into a fresh `mktemp -d` directory, never one that is cleared and reused.
+- To unstage a file, `git reset -- <file>`; to put a file back as it was, the owner runs `git restore <file>` after looking at `git diff`.
+- A clean tree before a task is the owner's call: ask, and name the untracked files.
+
+These rules match the command as written, so they are a guard against mistakes, not a boundary: another spelling (`bash -c '…'`, a script, flags after the paths) can get through. A command guard that parses what a command does is the next layer.
+
 ## Watching CI after a push
 
 `gh run list --commit` needs the full SHA; a short one returns nothing.

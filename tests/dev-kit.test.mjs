@@ -166,6 +166,49 @@ describe('TS_DIR', () => {
   });
 });
 
+/**
+ * Whether a `Bash(...)` rule matches a command the way Claude Code documents it: `*` matches any
+ * text, spaces included, and a trailing ` *` that is the only wildcard also matches the bare command.
+ */
+function bashRuleMatches(rule, command) {
+  const pattern = /^Bash\((.*)\)$/.exec(rule)?.[1];
+  if (pattern === undefined) return false;
+  const regex = (text) => new RegExp(`^${text.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 's');
+  const bare = pattern.endsWith(' *') && pattern.indexOf('*') === pattern.length - 1 && pattern.slice(0, -2) === command;
+  return bare || regex(pattern).test(command);
+}
+
+describe('destructive commands', () => {
+  // Every module at once, so their allow rules are checked against the denies too.
+  const { deny, allow } = JSON.parse(renderProject(combinations().at(-1), VARS).files.get('.claude/settings.json')).permissions;
+  const denied = (command) => deny.some((rule) => bashRuleMatches(rule, command));
+  test('are denied in the forms agents write them', () => {
+    for (const command of [
+      'rm -rf build', 'rm -fr build', 'rm -r build', 'rm -R build', 'rm -Rf build', 'rm -rfv build', 'rm -r -f build', 'rm -f -r build', 'rm --recursive build',
+      'find . -name "*.tmp" -delete', 'find . -type f -exec rm {} +', 'find src -execdir rm -f {} ;',
+      'git clean -fdx', 'git clean -f', 'git checkout -- .', 'git checkout HEAD -- src/app.ts', 'git checkout .', 'git checkout -f main',
+      'git restore .', 'git restore src/app.ts', 'git switch -f main', 'git switch --discard-changes main', 'git stash drop', 'git stash clear',
+      'git reset --hard HEAD~1', 'git push --force', 'git push --force-with-lease', 'git push -f origin main', 'git push origin +main',
+    ]) {
+      assert.ok(denied(command), `${command} is not denied`);
+    }
+  });
+  test('leave everyday commands alone', () => {
+    for (const command of [
+      'rm notes.txt', 'rm -f dist/server.js', 'find . -name "*.ts"', 'git status', 'git diff', 'git checkout main', 'git checkout -b feat/x',
+      'git switch main', 'git stash', 'git stash pop', 'git push origin main', 'git push -u origin feat/x', 'git reset -- src/app.ts', 'git clean-up-notes',
+    ]) {
+      assert.ok(!denied(command), `${command} is denied`);
+    }
+  });
+  test('no allowed command is shadowed by a deny', () => {
+    for (const rule of allow.filter((rule) => rule.startsWith('Bash('))) {
+      const example = rule.slice(5, -1).replaceAll('*', '').trim();
+      assert.ok(!denied(example), `${rule} is allowed, but ${example} is denied`);
+    }
+  });
+});
+
 describe('project additions', () => {
   const project = { permissions: { allow: ['Edit(backend/**)'], deny: ['Bash(uv add *)'] }, actions: ['astral-sh/setup-uv@*'] };
   const withProject = (name) => {
