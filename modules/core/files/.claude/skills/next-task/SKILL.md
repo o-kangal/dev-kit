@@ -58,7 +58,7 @@ If something fails, fix the cause and rerun. The bar is zero errors and zero new
 
 Test fixtures are small, so size rules and heuristics can look right on them and wrong on real input. When it is cheap, suggest running the feature once on real data after the tests pass, and name its cost (time, API calls, money) so the user can decide. If a failure is outside the task's control (missing system libraries, no network, a permission deny), stop and report it with the output. Don't mark the task done.
 
-If the task hit a non-obvious problem worth remembering, propose a **Known Pitfalls** entry for AGENTS.md in the report (agents can't edit AGENTS.md; the user adds it).
+If the task hit a non-obvious problem worth remembering, propose a **Known Pitfalls** entry for AGENTS.md in the report, as a command the user runs (see "Files you may not edit").
 
 ## 6. Mark complete
 
@@ -95,3 +95,24 @@ These hold in every step, for reports, docs, commit messages and pitfalls alike.
 - Before predicting what a released or deployed artifact will do, check that it was built from a commit that contains the change.
 - Before writing that something doesn't exist or isn't supported, search everything that ships text (source, tests, README, docs), with spelling variants: hyphens, spaces, plurals (`auto.?reload` finds `autoreload`, `auto-reload` and `auto reload`).
 - Before any command you hand the user to run with `!` (a GitHub setting, an AGENTS.md pitfall), say in 1–2 sentences what it changes and why.
+
+## Files you may not edit
+
+`AGENTS.md` and `.dev-kit.json` are denied in `.claude/settings.json`. Edits to `.claude/skills/**`, and sometimes `SPEC.md`, can be refused as well, depending on the permission mode. When a task needs a change to such a file:
+
+1. Explain the change in 1–2 sentences: what it adds or replaces, and why.
+2. Try the command on a copy first, then show the diff: `tmp=$(mktemp -d) && cp AGENTS.md "$tmp/" && (cd "$tmp" && <command>) && diff -u AGENTS.md "$tmp/AGENTS.md"`.
+3. Hand the user that one command to run with `!`, with the new text written inside it: `perl -0pi -e 's/<old>/<new>/ or die "AGENTS.md: text not found\n"' AGENTS.md && git diff AGENTS.md`. `or die` leaves the file untouched when the old text has changed; pick old text that occurs once (`grep -c`). For a new block at the end, use a heredoc (`cat >> AGENTS.md <<'EOF'`). Don't write a script file for the user to run: the change must be readable in the command.
+4. After the user has run it, read the file back and commit the edit together with the code it describes, not on its own.
+
+Never route around the refusal with another tool or a shell redirection.
+
+## Independent agent review
+
+For data and content the user can't check item by item (a golden dataset, test fixtures, long docs), offer this review instead of writing that the user verified it:
+
+1. Write the reviewer instructions into the repository (for example `docs/review/<name>.md`) and version them; every reviewer of a round gets the same text.
+2. Each round, start two fresh reviewer agents that haven't seen the work being made. They report findings with the item, the problem and the evidence, each marked major or minor.
+3. Verify every finding yourself against the code or source before acting on it. Fix the confirmed ones; the user decides only where reviewers disagree or a finding can't be confirmed.
+4. After any major finding, run another round. Stop after two rounds in a row with only minor findings, and after four rounds at most.
+5. Record each round in the report or the review file: findings, what was fixed, what was rejected and why. Never write that the user verified items they didn't.
