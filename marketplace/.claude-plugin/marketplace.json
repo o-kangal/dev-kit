@@ -1,0 +1,19 @@
+{
+  "name": "dev-kit",
+  "description": "Plugins dev-kit installs, each pinned to a reviewed commit (see SECURITY.md, \"Third-party code in the kit\").",
+  "owner": {
+    "name": "dev-kit"
+  },
+  "plugins": [
+    {
+      "name": "cc-safety-net",
+      "description": "CC Safety Net v2.9.0: blocks destructive commands and secret access before a tool call runs. The plugin tree its release workflow published from the v2.9.0 tag.",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/kenryu42/cc-safety-net.git",
+        "sha": "d67809786563b8da7ea58808b9e55ed8ea277e5f"
+      },
+      "category": "security"
+    }
+  ]
+}

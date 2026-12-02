@@ -45,6 +45,8 @@
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push * +*)",
+      "Bash(npx *cc-safety-net* install*)",
+      "Bash(npx *cc-safety-net* update*)",
       "Bash(git reset --hard*)"
     ]
   }

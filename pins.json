@@ -1,5 +1,5 @@
 {
-  "$comment": "Every pin Dependabot cannot see: images, tools and seed packages written into templates and the kit's own workflows, and vendored third-party files. `text` is how the pin appears in each of `files` ({name}, {version}, {digest} are filled in; `digest` is an image digest or, for a repository checked out at a commit, the commit SHA). `node scripts/refresh-pins.mjs --check` reports newer releases; tests check that every pin in the tree is listed here and appears where it says. Action SHAs are not listed: the script reads them from the workflows. A vendored entry is { path (in this repository), repo (owner/name), upstreamPath, commit (full SHA), license, sha256 (treeHash in scripts/refresh-pins.mjs) }.",
+  "$comment": "Every pin Dependabot cannot see: images, tools and seed packages written into templates and the kit's own workflows, and vendored third-party files. `text` is how the pin appears in each of `files` ({name}, {version}, {digest} are filled in; `digest` is an image digest or, for a repository checked out at a commit, the commit SHA; `update` says which commit to take when it isn't the release tag's). `node scripts/refresh-pins.mjs --check` reports newer releases; tests check that every pin in the tree is listed here and appears where it says. Action SHAs are not listed: the script reads them from the workflows. A vendored entry is { path (in this repository), repo (owner/name), upstreamPath, commit (full SHA), license, sha256 (treeHash in scripts/refresh-pins.mjs) }.",
   "pins": [
     {
       "name": "docker.io/anchore/grype",
@@ -63,6 +63,28 @@
       "files": [
         ".github/workflows/ci.yml"
       ]
+    },
+    {
+      "name": "kenryu42/cc-safety-net",
+      "version": "v2.9.0",
+      "digest": "d67809786563b8da7ea58808b9e55ed8ea277e5f",
+      "source": "github:kenryu42/cc-safety-net",
+      "text": "\"sha\": \"{digest}\"",
+      "files": [
+        "marketplace/.claude-plugin/marketplace.json"
+      ],
+      "update": "The 'Publish the plugin tree of <tag>' commit on the plugin branch, made by the release workflow; rebuild it from the tag (bun run build:plugin) and compare before taking it."
+    },
+    {
+      "name": "kenryu42/cc-safety-net",
+      "version": "v2.9.0",
+      "digest": "d67809786563b8da7ea58808b9e55ed8ea277e5f",
+      "source": "github:kenryu42/cc-safety-net",
+      "text": "ref: {digest} # {version}",
+      "files": [
+        ".github/workflows/ci.yml"
+      ],
+      "update": "The 'Publish the plugin tree of <tag>' commit on the plugin branch, made by the release workflow; rebuild it from the tag (bun run build:plugin) and compare before taking it."
     },
     {
       "name": "uv",

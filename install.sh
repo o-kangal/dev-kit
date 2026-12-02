@@ -4,12 +4,16 @@
 #   ~/.claude/CLAUDE.md      -> <kit>/global/CLAUDE.md
 # Both are symbolic links, so `git pull` in the kit updates them. Nothing is copied, downloaded or
 # run as root; a file already at a target is moved aside to <name>.bak-<timestamp>, never deleted.
+# Optional, and only when you say yes: the CC Safety Net plugin, which Claude Code installs from the
+# commit pinned in <kit>/marketplace (see SECURITY.md, "Third-party code in the kit").
 #
-# Usage: ./install.sh [--dry-run] [--yes] [--uninstall] [--wait]
-#   --dry-run    show the plan and change nothing
-#   --yes        don't ask (for scripts; required when there is no terminal to answer in)
-#   --uninstall  remove the links this script made (asks too)
-#   --wait       wait for Enter before exiting, so a terminal window opened for it stays readable
+# Usage: ./install.sh [--dry-run] [--yes] [--uninstall] [--wait] [--safety-net]
+#   --dry-run     show the plan and change nothing
+#   --yes         don't ask (for scripts; required when there is no terminal to answer in)
+#   --uninstall   remove the links this script made, and the plugin if it installed one (asks too)
+#   --wait        wait for Enter before exiting, so a terminal window opened for it stays readable
+#   --safety-net  install or update CC Safety Net without asking (it is never installed otherwise
+#                 without a terminal to ask in)
 # Started from a file manager ("Run as a Program"), it reopens itself in a terminal window when it
 # has none, and waits for Enter when the file manager opened one for it.
 set -euo pipefail
@@ -18,14 +22,15 @@ kit=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 claude=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 version=$(cat "$kit/VERSION")
 
-dry_run=false yes=false uninstall=false wait=false
+dry_run=false yes=false uninstall=false wait=false safety_net=false
 for arg in "$@"; do
   case $arg in
     --dry-run) dry_run=true ;;
     --yes | -y) yes=true ;;
     --uninstall) uninstall=true ;;
     --wait) wait=true ;;
-    -h | --help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --safety-net) safety_net=true ;;
+    -h | --help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -175,6 +180,78 @@ for i in "${!targets[@]}"; do
   esac
 done
 
+# CC Safety Net, the optional plugin. Its state: none, current (the pinned commit), outdated (another
+# commit), or unknown (no claude or node to ask). The official marketplace's copy is reported, since
+# both would run on every tool call.
+sn_id=cc-safety-net@dev-kit
+sn_manifest=$kit/marketplace/.claude-plugin/marketplace.json
+sn_sha=$(sed -n 's/.*"sha": "\([0-9a-f]\{40\}\)".*/\1/p' "$sn_manifest")
+sn_version=$(sed -n 's/.*CC Safety Net \(v[0-9.]*\):.*/\1/p' "$sn_manifest")
+sn_installed=${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$claude/plugins}/installed_plugins.json
+# Prints "<commit> <install path>" of an installed plugin, or nothing.
+sn_record() {
+  [ -f "$sn_installed" ] || return 0
+  node -e 'const [file, id] = process.argv.slice(1); const e = (JSON.parse(require("fs").readFileSync(file, "utf8")).plugins ?? {})[id]?.[0]; if (e) console.log((e.gitCommitSha ?? "-") + " " + e.installPath);' "$sn_installed" "$1" 2>/dev/null || true
+}
+if ! command -v claude >/dev/null || ! command -v node >/dev/null; then sn_state=unknown
+else
+  record=$(sn_record "$sn_id")
+  if [ -z "$record" ]; then sn_state=none
+  elif [ "${record%% *}" = "$sn_sha" ]; then sn_state=current
+  else sn_state=outdated; fi
+fi
+sn_official=false
+if [ "$sn_state" != unknown ] && [ -n "$(sn_record cc-safety-net@cc-marketplace)" ]; then sn_official=true; fi
+
+# Whether Claude Code has the plugin enabled.
+sn_enabled() {
+  claude plugin list --json 2>/dev/null \
+    | node -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => process.exit(JSON.parse(s || "[]").some((p) => p.id === process.argv[1] && p.enabled) ? 0 : 1));' "$sn_id"
+}
+# Feeds the installed hook the call Claude Code would send for `git reset --hard`; it must deny it.
+sn_self_test() {
+  local path
+  path=$(sn_record "$sn_id"); path=${path#* }
+  [ -n "$path" ] && printf '%s' '{"session_id":"dev-kit-install","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git reset --hard"},"cwd":"/"}' \
+    | node "$path/dist/bin/cc-safety-net.js" hook --coding-cli 2>/dev/null | grep -q '"permissionDecision":"deny"'
+}
+
+section "CC Safety Net ${dim}(optional)${reset}"
+sn_do=false
+if $uninstall; then
+  if [ "$sn_state" = current ] || [ "$sn_state" = outdated ]; then
+    echo "  ${yellow}remove${reset} the $sn_id plugin and the kit's dev-kit marketplace"; changes=$((changes + 1)); sn_do=true
+  else
+    echo "  ${dim}nothing to do: not installed by this kit${reset}"
+  fi
+else
+  cat <<EOF
+  ${dim}A Claude Code plugin that reads every command and file access before it runs
+  and blocks destructive ones (git reset --hard, rm -rf on the wrong target) and
+  reads of secrets (.env, SSH keys), in every project. Projects set up with the
+  kit commit its policy in .cc-safety-net/policy.json (strict). Installed from
+  the commit the kit pins, $sn_version (${sn_sha:0:12}); updates come with the kit.${reset}
+EOF
+  case $sn_state in
+    unknown) echo "  $warn skipped: needs claude and node on PATH" ;;
+    current)
+      if ! sn_enabled; then echo "  $warn installed but disabled in Claude Code; turn it on with: claude plugin enable $sn_id"
+      elif sn_self_test; then echo "  $ok installed, $sn_version; self-test: git reset --hard is blocked"
+      else echo "  $fail installed, but the self-test failed: git reset --hard was not blocked. Reinstall with: $(home "$kit")/install.sh --uninstall, then install again"; fi ;;
+    outdated | none)
+      if [ "$sn_state" = outdated ]; then what="${yellow}update${reset} to $sn_version (the kit's pin moved)"; else what="${green}install${reset} $sn_version"; fi
+      if $safety_net; then echo "  $what"; changes=$((changes + 1)); sn_do=true
+      elif $dry_run; then echo "  $what ${dim}(asked about when you run it, or pass --safety-net)${reset}"
+      elif $yes || [ ! -t 0 ]; then echo "  ${dim}not installed now; to install it later: $(home "$kit")/install.sh --safety-net${reset}"
+      else
+        printf '  %s? [y/N] ' "$what"
+        read -r answer
+        case $answer in [yY] | [yY][eE][sS]) changes=$((changes + 1)); sn_do=true ;; *) echo "  ${dim}skipped; install it later with $(home "$kit")/install.sh --safety-net${reset}" ;; esac
+      fi ;;
+  esac
+  if $sn_official; then echo "  $warn cc-safety-net@cc-marketplace (the official, unpinned copy) is installed too: both run on every tool call. Remove it with: claude plugin uninstall cc-safety-net@cc-marketplace"; fi
+fi
+
 if [ "$changes" = 0 ]; then printf '\n  %s Nothing to change.\n\n' "$ok"; exit 0; fi
 if $dry_run; then printf '\n  %d change(s) planned. Run without --dry-run to apply them.\n\n' "$changes"; exit 0; fi
 
@@ -213,13 +290,30 @@ for i in "${!targets[@]}"; do
   esac
 done
 
+if $sn_do && $uninstall; then
+  claude plugin uninstall "$sn_id" >/dev/null && echo "  $ok removed the $sn_id plugin"
+  claude plugin marketplace remove dev-kit >/dev/null && echo "  $ok removed the dev-kit marketplace"
+elif $sn_do; then
+  # The dev-kit marketplace is this kit's directory; one left by another copy of the kit is replaced.
+  registered=$(claude plugin marketplace list --json 2>/dev/null \
+    | node -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { const m = JSON.parse(s || "[]").find((x) => x.name === "dev-kit"); if (m) console.log(m.path ?? m.installLocation ?? "?"); });' || true)
+  if [ -n "$registered" ] && [ "$registered" != "$kit/marketplace" ]; then claude plugin marketplace remove dev-kit >/dev/null; registered=; fi
+  if [ -n "$registered" ]; then claude plugin marketplace update dev-kit >/dev/null; else claude plugin marketplace add "$kit/marketplace" >/dev/null; fi
+  if [ "$sn_state" = outdated ]; then claude plugin update "$sn_id" >/dev/null; else claude plugin install "$sn_id" >/dev/null; fi
+  record=$(sn_record "$sn_id")
+  if [ "${record%% *}" != "$sn_sha" ]; then echo "  $fail CC Safety Net: installed commit ${record%% *}, expected $sn_sha"; exit 1; fi
+  if ! sn_enabled; then echo "  $fail CC Safety Net is installed but not enabled in Claude Code"; exit 1; fi
+  if ! sn_self_test; then echo "  $fail CC Safety Net is installed, but the self-test failed: git reset --hard was not blocked"; exit 1; fi
+  echo "  $ok CC Safety Net $sn_version installed from ${sn_sha:0:12}; self-test: git reset --hard is blocked"
+fi
+
 section "Done"
 if $uninstall; then
   echo "  The kit is no longer linked. Backups (*.bak-*) stay where they are."
 else
   cat <<EOF
   ${bold}Next${reset}
-  • Start a new Claude Code session: the global preferences load at session start.
+  • Start a new Claude Code session: the global preferences (and CC Safety Net) load at session start.
   • In a project, run ${bold}/dev-kit init${reset}.
   • Update the kit later with ${bold}git -C $(home "$kit") pull${reset}; the links follow it.
   • Undo with ${bold}$(home "$kit")/install.sh --uninstall${reset}.

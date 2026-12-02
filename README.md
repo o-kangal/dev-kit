@@ -59,7 +59,7 @@ The agent proposes, the owner decides: open questions become recorded decisions 
 - **Built from real projects.** A module is added when a project needs it and is built from what that project needed, not from guesses. Templates nobody uses go stale without anyone noticing.
 - **Checks over documentation.** Where a rule can be checked (ports bound to `127.0.0.1`, versions that match a release tag, third-party actions outside the allowed list), a check enforces it instead of only writing it down.
 - **Least privilege and pinned everything.** Workflow permissions are read-only unless a job needs more; every action, image and dependency is pinned and moves through Dependabot or a reviewed refresh.
-- **No dependencies.** The renderer is one Node script using only the standard library; the installer is a Bash script that creates two symbolic links.
+- **No dependencies.** The renderer is one Node script using only the standard library; the installer is a Bash script that creates two symbolic links, and adds one pinned plugin only if you ask for it.
 
 ## Install
 
@@ -79,6 +79,10 @@ The installer creates two symbolic links and nothing else. Nothing is copied, do
 It first says what the kit is and checks the requirements (Node 22+ and git; gh and Docker are optional). Then it shows, for each link, whether it will be created, is already there, or replaces a file. A file of yours that is in the way is moved to `<name>.bak-<timestamp>`, never deleted. A link from an earlier install, into another copy of the kit or into a kit that has moved, is just pointed here again. Running it again on an installed system changes nothing. Nothing changes until you answer `y`. Without a terminal to answer in (CI, scripts), it stops unless you pass `--yes`. You can also start it from a file manager ("Run as a Program"): when the file manager opens a terminal for it, as GNOME Files does, the window stays open until you press Enter; when it doesn't, the installer reopens itself in the first terminal emulator it finds (Ptyxis, GNOME Console, GNOME Terminal, Konsole, Xfce Terminal or xterm), and with none of them installed a desktop notification says to run it from a terminal.
 
 `git pull` in the kit updates both links. `./install.sh --uninstall` removes them after asking, and only if they point into this kit.
+
+### CC Safety Net (optional)
+
+The installer then offers [CC Safety Net](https://github.com/kenryu42/cc-safety-net), a Claude Code plugin that parses every command and file access before it runs and blocks destructive ones and reads of secrets, through `bash -c`, interpreters and reordered flags that the permission rules miss. It asks separately and installs nothing unless you answer `y` (or pass `--safety-net`). Claude Code installs it from `marketplace/`, the kit's own marketplace, which pins the plugin to the commit its v2.9.0 release published; the upstream marketplace follows a branch instead. The installer then checks the installed commit and feeds the hook a `git reset --hard`, which it must block. Running it again after `git pull` updates the plugin when the kit's pin has moved; `--uninstall` removes the plugin and the marketplace too. Projects commit the policy it applies, `.cc-safety-net/policy.json` (strict); see "CC Safety Net" in the rendered `docs/recipes.md`. Its own `doctor` command looks only for the upstream copy and reports this one as not detected; the installer's self-test is the check.
 
 ## Use
 
@@ -118,7 +122,7 @@ A module is added when a real project needs it, built from what that project nee
 
 | Module | Adds |
 |---|---|
-| `core` (always) | `AGENTS.md`, `SPEC.md`, `TASKS.md`, `.claude/skills/next-task`, `.claude/settings.json`, CI with gitleaks and zizmor, CodeQL, Dependabot for Actions, rulesets for `main` and `v*` tags, `docs/github-settings.md`, `scripts/apply-github-settings.sh`, `docs/recipes.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `.editorconfig`, `.gitignore`, `.gitleaks.toml` |
+| `core` (always) | `AGENTS.md`, `SPEC.md`, `TASKS.md`, `.claude/skills/next-task`, `.claude/settings.json`, CI with gitleaks and zizmor, CodeQL, Dependabot for Actions, rulesets for `main` and `v*` tags, `docs/github-settings.md`, `scripts/apply-github-settings.sh`, `docs/recipes.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `.editorconfig`, `.gitignore`, `.gitleaks.toml`, `.cc-safety-net/policy.json` (strict) |
 | `ts` | pnpm + strict TypeScript: `tsconfig.json`, `eslint.config.js`, `.npmrc`, `pnpm-workspace.yaml` (strict release age); optional Prettier (`PRETTIER`); CI job (typecheck, lint, test, build, audit); Dependabot for npm |
 | `rust` | CI job (fmt, clippy, test, cargo deny); `deny.toml`; Dependabot for Cargo |
 | `python` | uv + Python: a seed `pyproject.toml` in `PY_DIR` (exact pins, one-day `exclude-newer`, ruff, strict mypy with optional pydantic plugin, pytest); CI job (ruff, mypy, pytest, pip-audit); Dependabot for uv; CodeQL for Python |
@@ -156,7 +160,8 @@ modules/<name>/         one directory per module
   files/                templates, rendered to the same path in the project
 skills/dev-kit/         the /dev-kit skill (init, add, remove, update, status)
 global/CLAUDE.md        preferences for every Claude Code session
-install.sh              links the skill and the preferences into ~/.claude
+install.sh              links the skill and the preferences into ~/.claude; optionally installs CC Safety Net
+marketplace/            the Claude Code marketplace that pins CC Safety Net
 scripts/                render every combination, refresh and check pins
 pins.json               pins Dependabot can't see: images, tools, seed packages, vendored files
 tests/                  node --test suites for the renderer and the installer

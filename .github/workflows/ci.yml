@@ -59,6 +59,13 @@ jobs:
           ref: d695bf06922eabf07ba2c4bc0c91d4af932c512a # v2.13.8
           path: .tools/skillspector
           persist-credentials: false
+      # The skill inside CC Safety Net, at the commit marketplace/.claude-plugin/marketplace.json pins.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kenryu42/cc-safety-net
+          ref: d67809786563b8da7ea58808b9e55ed8ea277e5f # v2.9.0
+          path: .tools/cc-safety-net
+          persist-credentials: false
       - name: Install SkillSpector
         run: |
           id=$(docker create ghcr.io/astral-sh/uv:0.13.11@sha256:1ea230654c80de5037be1cee4885211349a1cbae3606d4d69c9bd975783759e1)
@@ -66,14 +73,16 @@ jobs:
           docker rm "$id"
           cd .tools/skillspector
           "$RUNNER_TEMP/uv" sync --frozen --no-dev --python 3.12
-      # Every skill in the kit, its own and vendored ones. Fails on a HIGH or CRITICAL finding that
-      # .skillspector-baseline.yaml doesn't accept (SECURITY.md, "Third-party code in the kit").
+      # Every skill in the kit, its own and third-party ones. Fails on a HIGH or CRITICAL finding
+      # that the baseline doesn't accept: .skillspector-baseline.yaml for the kit's own skills,
+      # .skillspector-third-party.yaml (exact fingerprints only) for the rest (SECURITY.md,
+      # "Third-party code in the kit").
       - name: SkillSpector
         run: |
           status=0
-          while read -r skill; do
+          while read -r baseline skill; do
             echo "::group::$skill"
-            scan() { .tools/skillspector/.venv/bin/skillspector scan "$skill" --no-llm --baseline .skillspector-baseline.yaml "$@"; }
+            scan() { .tools/skillspector/.venv/bin/skillspector scan "$skill" --no-llm --baseline "$baseline" "$@"; }
             # It exits non-zero on a high score; the verdict below reads the JSON report instead.
             scan --show-suppressed || true
             echo "::endgroup::"
@@ -85,7 +94,10 @@ jobs:
               NONE | LOW | MEDIUM) ;;
               *) echo "::error::$skill: no verdict in the report"; status=1 ;;
             esac
-          done < <(find skills modules -name SKILL.md -not -path '*/node_modules/*' -printf '%h\n' | sort)
+          done < <(
+            find skills modules -name SKILL.md -not -path '*/node_modules/*' -printf '.skillspector-baseline.yaml %h\n'
+            find .tools/cc-safety-net/skills -name SKILL.md -printf '.skillspector-third-party.yaml %h\n'
+          )
           exit "$status"
 
   security:

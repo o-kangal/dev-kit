@@ -20,6 +20,18 @@ It also denies commands that destroy work which can't be recovered: recursive `r
 
 These rules match the command as written, so they are a guard against mistakes, not a boundary: another spelling (`bash -c '…'`, a script, flags after the paths) can get through. A command guard that parses what a command does is the next layer.
 
+## CC Safety Net
+
+[CC Safety Net](https://github.com/kenryu42/cc-safety-net) is that next layer: a Claude Code plugin that parses every command and file access before it runs, through `bash -c`, interpreters and reordered flags, and blocks destructive ones and reads of secrets. It is installed once per person, by the dev-kit installer (`install.sh --safety-net`), from the commit the kit pins; without it, `.cc-safety-net/` does nothing.
+
+`.cc-safety-net/policy.json` is the project's policy, read on every tool call by everyone who has the plugin: level `strict`. On top of the standard checks, strict blocks what it can't fully analyse, recursive deletes whose target is a variable (`rm -rf "$dir"`), uploads (`curl -T`), checks whether a secret file exists, and Python or other interpreters fed on stdin (`python3 - <<'EOF'`). When a command is blocked:
+
+- Read the reason; it names the rule and usually the safer command (`git stash` before `git reset --hard`).
+- Write a script to a file and run it (`python3 -I script.py`) instead of piping code into an interpreter.
+- Never rephrase a command to get past the block. A block that looks wrong goes to the owner with the command and the rule, who decides whether the project policy changes (`npx -y cc-safety-net@<pinned version> policy check`, then `policy apply` in their own terminal; agents can't apply it).
+
+Install and update it only through the kit: the plugin's own `install` and `update` commands fetch the unpinned upstream copy, so `.claude/settings.json` denies them.
+
 ## Watching CI after a push
 
 `gh run list --commit` needs the full SHA; a short one returns nothing.

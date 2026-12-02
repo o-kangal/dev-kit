@@ -10,7 +10,7 @@
 // day is reported as waiting and never counts as behind, matching the kit's release-age rule.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,13 +18,14 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DAY = 24 * 60 * 60 * 1000;
 const ACTION = /uses: ([\w.-]+\/[\w.-]+)((?:\/[\w.-]+)*)@([0-9a-f]{40}) # (v\d+\.\d+\.\d+)/g;
 // Pins in the tree that must be listed in pins.json: images by digest, `npx` tools, seed packages,
-// version inputs of setup actions, and repositories checked out at a commit.
+// version inputs of setup actions, and repositories checked out or installed at a commit.
 const SHAPES = [
   /(?:docker\.io|ghcr\.io)\/[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}/g,
   /(?<=npx --yes )[@\w./-]+@\d+\.\d+\.\d+/g,
   /"[\w.-]+==[^"]+"/g,
   /(?<=^\s*)version: \d+\.\d+\.\d+(?=\s*$)/gm,
   /(?<=^\s*)ref: [0-9a-f]{40} # v?\d+\.\d+\.\d+/gm,
+  /"sha": "[0-9a-f]{40}"/g,
 ];
 
 /** `v1.2.3` or `1.2.3` as numbers; undefined for anything else (pre-releases included). */
@@ -83,7 +84,7 @@ export function inventoryProblems(root = ROOT, pins = loadPins(root)) {
       if (!content.includes(pinText(pin))) problems.push(`${pin.name}: ${file} does not contain ${pinText(pin)}`);
     }
   }
-  const scanned = ['.github', 'modules'].flatMap((dir) => filesUnder(join(root, dir)));
+  const scanned = ['.github', 'modules', 'marketplace', 'skills'].filter((dir) => existsSync(join(root, dir))).flatMap((dir) => filesUnder(join(root, dir)));
   for (const path of scanned) {
     const file = relative(root, path);
     const content = readFileSync(path, 'utf8');
@@ -191,7 +192,7 @@ async function checkPins(report, now) {
   for (const pin of pins.pins) {
     const { ripe, waiting } = pick(await releases(pin.source), pin.version, now);
     if (waiting) report('waiting', `${pin.name} ${waiting.version} (pinned ${pin.version}) is younger than a day`);
-    if (ripe) report('behind', `${pin.name} ${pin.version} -> ${ripe.version} (${pin.source}) in ${pin.files.join(', ')}${pin.digest?.startsWith('sha256:') ? '; take the index digest from `docker buildx imagetools inspect`' : pin.digest ? "; take the release tag's commit" : ''}`);
+    if (ripe) report('behind', `${pin.name} ${pin.version} -> ${ripe.version} (${pin.source}) in ${pin.files.join(', ')}${pin.digest?.startsWith('sha256:') ? '; take the index digest from `docker buildx imagetools inspect`' : pin.digest ? `; take ${pin.update ?? "the release tag's commit"}` : ''}`);
   }
   for (const vendored of pins.vendored) {
     const head = gh(`repos/${vendored.repo}/commits?path=${encodeURIComponent(vendored.upstreamPath)}&per_page=1`, '--jq', '.[0].sha');

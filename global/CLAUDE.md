@@ -21,3 +21,4 @@
 - Never force-push, rewrite published history, skip hooks, or disable commit signing.
 - Never invent facts in content (CVs, docs, metadata, changelogs). Ask when you don't know.
 - Don't weaken a check to make it pass; if one must change, say so in the report.
+- When CC Safety Net blocks a command, don't rephrase it to get through: use the safer command its reason names, or write a script file instead of piping code into an interpreter; ask me if the block looks wrong.
