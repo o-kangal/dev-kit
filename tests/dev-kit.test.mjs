@@ -24,6 +24,28 @@ function combinations() {
   return Array.from({ length: 2 ** optional.length }, (_, mask) => optional.filter((_, i) => mask & (1 << i)));
 }
 
+/** A one-segment gitignore pattern (`*` within a name) as a regular expression. */
+const segment = (pattern) => new RegExp(`^${pattern.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')}$`);
+
+/**
+ * Secret files stay unreadable for the agent, and `.env.example` stays readable: Claude Code applies
+ * a `!` deny only to the rules listed before it, so every rule that matches the example comes first.
+ */
+function assertSecretReadsDenied(deny) {
+  for (const rule of ['Read(.env)', 'Read(.env.*)', 'Read(*.pem)', 'Read(*.key)', 'Read(~/.ssh/**)', 'Read(~/.aws/**)']) {
+    assert.ok(deny.includes(rule), `${rule} is not denied`);
+  }
+  const carveOut = deny.indexOf('Read(!.env.example)');
+  assert.ok(carveOut >= 0, '.env.example is not carved out of the .env denies');
+  const reads = deny.map((rule, index) => ({ index, pattern: /^Read\(([^!~/][^/]*)\)$/.exec(rule)?.[1] })).filter(({ pattern }) => pattern);
+  for (const { index, pattern } of reads) {
+    if (segment(pattern).test('.env.example')) assert.ok(index < carveOut, `Read(${pattern}) comes after the .env.example carve-out`);
+  }
+  for (const secret of ['.env', '.env.local', '.env.production.local', 'id_rsa.pem', 'server.key']) {
+    assert.ok(reads.some(({ pattern }) => segment(pattern).test(secret)), `${secret} is readable`);
+  }
+}
+
 describe('render', () => {
   const enabled = new Set(['core', 'ts']);
   test('keeps blocks of enabled modules and drops the others', () => {
@@ -63,6 +85,13 @@ describe('every module combination', () => {
       const settings = JSON.parse(files.get('.claude/settings.json'));
       assert.ok(settings.permissions.deny.includes('Edit(AGENTS.md)'));
       assert.equal(new Set(settings.permissions.allow).size, settings.permissions.allow.length, 'duplicate allow rules');
+      assertSecretReadsDenied(settings.permissions.deny);
+      // Files the agent may not read are kept out of git as well, with the same exception.
+      const ignored = files.get('.gitignore').split('\n');
+      for (const rule of settings.permissions.deny) {
+        const pattern = /^Read\((!?[^~/][^/]*)\)$/.exec(rule)?.[1];
+        if (pattern) assert.ok(ignored.includes(pattern), `${pattern} is denied to the agent but not in .gitignore`);
+      }
       const ci = files.get('.github/workflows/ci.yml');
       assert.equal(ci.includes('  web:'), enabled.includes('ts'));
       assert.equal(ci.includes('  site:'), enabled.includes('cloudflare-pages') && !enabled.includes('ts'));
@@ -157,6 +186,7 @@ describe('project additions', () => {
     assert.ok(permissions.allow.includes('Edit(backend/**)'));
     assert.ok(permissions.deny.includes('Bash(uv add *)'));
     assert.ok(permissions.deny.includes('Edit(AGENTS.md)'), 'module rules stay');
+    assertSecretReadsDenied(permissions.deny);
     assert.match(readFileSync(join(dir, 'docs/github-settings.md'), 'utf8'), /astral-sh\/setup-uv@\*/);
     assert.match(readFileSync(join(dir, 'scripts/apply-github-settings.sh'), 'utf8'), /astral-sh\/setup-uv@\*/);
     assert.deepEqual(JSON.parse(readFileSync(join(dir, '.dev-kit.json'), 'utf8')).project, project);

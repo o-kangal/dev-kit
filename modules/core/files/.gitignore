@@ -32,6 +32,8 @@ coverage/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
 # Logs
 *.log

@@ -2,6 +2,16 @@
 
 Procedures for recurring Git, CI and Dependabot situations in {{NAME}}. The `next-task` skill points here; read the recipe you need, not the whole file. Commands that change GitHub state (merging, commenting, tagging) are the owner's to run.
 
+## What the permissions cover
+
+`.claude/settings.json` keeps the agent away from secrets: it may not read `.env`, `.env.*` (except `.env.example`), `*.pem` and `*.key` files at any depth, or `~/.ssh` and `~/.aws`. A read deny also blocks editing and creating those files, and Claude Code applies it to the shell commands it recognizes (`cat`, `head`, `tail`, `sed`, redirections).
+
+It is not a hard boundary. A command that reads files without naming them (`grep -r … .`) or a script that opens them itself still can. So:
+
+- Keep real secrets out of the repository's tree where you can (a password manager, the CI's secret store); `.env` holds only what local runs need.
+- Never ask the agent to inspect `.env`; describe the variable instead, and keep `.env.example` complete with placeholders.
+- A new secret file type (a `.p12`, a service-account `.json`) gets its own `Read(...)` deny in `.dev-kit.json` under `project.permissions.deny`.
+
 ## Watching CI after a push
 
 `gh run list --commit` needs the full SHA; a short one returns nothing.

@@ -13,6 +13,13 @@
       "Edit(.gitignore)"
     ],
     "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Read(*.pem)",
+      "Read(*.key)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
       "Edit(AGENTS.md)",
       "Edit(.dev-kit.json)",
       "Bash(rm -rf *)",
