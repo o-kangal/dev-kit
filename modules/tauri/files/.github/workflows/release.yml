@@ -1,0 +1,205 @@
+# Builds the Linux packages and prepares a GitHub Release. A version tag (`v1.2.0`) builds them and
+# creates a draft release, which the maintainer reviews and publishes on GitHub. Run by hand, it is
+# a dry run: the same build, kept as a workflow artifact for a week, published nowhere.
+# Steps and pitfalls: docs/recipes.md, "Desktop releases".
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # The directory with src-tauri and the package.json that has the Tauri CLI.
+  APP_DIR: {{#TAURI_DIR}}{{TAURI_DIR}}{{/TAURI_DIR}}{{^TAURI_DIR}}.{{/TAURI_DIR}}
+
+jobs:
+  build:
+    name: Build the Linux packages
+    # The oldest supported Ubuntu: packages built against its libraries run on newer systems too.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A tag needs the same version everywhere and dated notes in CHANGELOG.md; a dry run takes
+      # the app's version and needs the notes, not the date.
+      - name: Version
+        id: version
+        run: |
+          conf_version=$(jq -r '.version // empty' "$APP_DIR/src-tauri/tauri.conf.json")
+          cargo_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$APP_DIR/src-tauri/Cargo.toml" | head -n 1)
+          package_version=$(jq -r '.version // empty' "$APP_DIR/package.json")
+          # tauri.conf.json may leave the version to Cargo.toml, or name a package.json to read it from.
+          case $conf_version in
+            '') app_version=$cargo_version ;;
+            *.json) app_version=$package_version ;;
+            *) app_version=$conf_version ;;
+          esac
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; else version=$app_version; fi
+          problems=0
+          problem() { echo "::error::$1"; problems=1; }
+          case $conf_version in
+            '' | *.json | "$version") ;;
+            *) problem "$APP_DIR/src-tauri/tauri.conf.json says version $conf_version, not $version." ;;
+          esac
+          [ "$cargo_version" = "$version" ] || problem "$APP_DIR/src-tauri/Cargo.toml says version ${cargo_version:-nothing (a literal version = \"x.y.z\" is needed)}, not $version."
+          [ -z "$package_version" ] || [ "$package_version" = "$version" ] || problem "$APP_DIR/package.json says version $package_version, not $version."
+          heading=$(awk -v heading="## [$version]" 'index($0, heading) == 1 { print; exit }' CHANGELOG.md)
+          notes=$(awk -v heading="## [$version]" 'index($0, heading) == 1 { found = 1; next } found && /^## / { exit } found' CHANGELOG.md)
+          if [ -z "$(tr -d '[:space:]' <<<"$notes")" ]; then problem "CHANGELOG.md has no notes under ## [$version]."
+          elif [ "$GITHUB_REF_TYPE" = tag ] && ! grep -qE '^## \[[^]]+\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$' <<<"$heading"; then
+            problem "CHANGELOG.md's heading for $version needs the release date: ## [$version] - YYYY-MM-DD."
+          fi
+          [ "$problems" = 0 ] || exit 1
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install Tauri system libraries
+        # A stuck mirror fails here instead of eating the job's timeout.
+        timeout-minutes: 20
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          xargs -a .github/tauri-packages.txt sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # Keep in step with ci.yml and `engines` (docs/recipes.md, "Moving to a new Node major").
+          node-version: 26
+          # A release installs from the lockfile alone, without a dependency cache.
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        env:
+{{#TAURI_UPDATER}}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+{{/TAURI_UPDATER}}
+          # For AppImage managers: linuxdeploy's AppImage plugin writes the version into the desktop
+          # file (X-AppImage-Version) and embeds the update information (AppImage spec), which
+          # points at the latest GitHub release's .zsync file.
+          LDAI_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+{{#TAURI_UPDATER}}
+          # Updater artifacts (the AppImage's .sig) are signed only here, where the key is.
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo "::error::Set the TAURI_SIGNING_PRIVATE_KEY secret (docs/recipes.md, \"Desktop releases\")."; exit 1; fi
+          # The bundler needs the updater's configuration too, and would only say so after compiling.
+          if ! jq -e '.plugins.updater.pubkey | strings | length > 0' "$APP_DIR/src-tauri/tauri.conf.json" > /dev/null; then
+            echo "::error::Set plugins.updater.pubkey (and endpoints) in $APP_DIR/src-tauri/tauri.conf.json (docs/recipes.md, \"Desktop releases\")."; exit 1
+          fi
+{{/TAURI_UPDATER}}
+          export LDAI_UPDATE_INFORMATION="gh-releases-zsync|${GITHUB_REPOSITORY%%/*}|${GITHUB_REPOSITORY#*/}|latest|*_amd64.AppImage.zsync"
+          pnpm --dir "$APP_DIR" exec tauri build --ci --bundles appimage,deb,rpm{{#TAURI_UPDATER}} --config '{"bundle":{"createUpdaterArtifacts":true}}'{{/TAURI_UPDATER}}
+
+      - name: Collect the release files
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # target/ sits beside src-tauri, or at the Cargo workspace root.
+          mapfile -t bundles < <(find . -type d -path '*/target/release/bundle' -not -path '*/node_modules/*')
+          if [ "${#bundles[@]}" -ne 1 ]; then echo "::error::Expected one target/release/bundle, found: ${bundles[*]:-none}"; exit 1; fi
+          bundle=${bundles[0]}
+          mkdir release
+          cp "$bundle"/appimage/*.AppImage "$bundle"/deb/*.deb "$bundle"/rpm/*.rpm release/
+{{#TAURI_UPDATER}}
+          cp "$bundle"/appimage/*.AppImage.sig release/
+{{/TAURI_UPDATER}}
+          mapfile -t appimages < <(cd release && ls -- *.AppImage)
+          if [ "${#appimages[@]}" -ne 1 ]; then echo "::error::Expected one AppImage, found: ${appimages[*]}"; exit 1; fi
+          appimage=${appimages[0]}
+          # GitHub renames release files with spaces, so the update information and the updater's URL
+          # would point at nothing.
+          case $appimage in *' '*) echo "::error::$appimage has a space; use a productName without spaces."; exit 1 ;; esac
+
+          # The update information AppImage managers read (see Build), checked so that a change in
+          # the bundler can't drop it unnoticed.
+          readelf --string-dump=.upd_info --wide "release/$appimage" | grep -qF "gh-releases-zsync|${GITHUB_REPOSITORY%%/*}|${GITHUB_REPOSITORY#*/}|latest|" \
+            || { echo "::error::The AppImage carries no update information."; exit 1; }
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/release/$appimage" --appimage-extract '*.desktop' > /dev/null)
+          grep -qx "X-AppImage-Version=$VERSION" "$RUNNER_TEMP"/squashfs-root/*.desktop \
+            || { echo "::error::The AppImage's desktop file doesn't carry version $VERSION."; cat "$RUNNER_TEMP"/squashfs-root/*.desktop; exit 1; }
+
+          # zsyncmake writes the .zsync into the directory the bundler ran in, not beside the AppImage.
+          mapfile -t zsyncs < <(find . -path ./release -prune -o -name "$appimage.zsync" -print)
+          if [ "${#zsyncs[@]}" -ne 1 ]; then
+            echo "::error::Expected one $appimage.zsync, found ${#zsyncs[@]}. All .zsync files:"
+            find . -name '*.zsync'
+            exit 1
+          fi
+          cp "${zsyncs[0]}" release/
+          # The .zsync describes the AppImage as published: nothing may change it after appimagetool.
+          [ "$(sed -n 's/^SHA-1: //p' "release/$appimage.zsync")" = "$(sha1sum "release/$appimage" | cut -d' ' -f1)" ] \
+            || { echo "::error::$appimage.zsync doesn't match the AppImage."; exit 1; }
+{{#TAURI_UPDATER}}
+
+          # Tauri's updater reads this from the latest release (plugins.updater.endpoints in tauri.conf.json).
+          notes=$(awk -v heading="## [$VERSION]" 'index($0, heading) == 1 { found = 1; next } found && /^## / { exit } found' CHANGELOG.md)
+          jq -n --arg version "$VERSION" --arg notes "$notes" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/$appimage" \
+            --rawfile signature "release/$appimage.sig" \
+            '{version: $version, notes: ($notes | sub("^\\s+"; "") | sub("\\s+$"; "")), pub_date: $date,
+              platforms: {"linux-x86_64": {signature: ($signature | sub("\\s+$"; "")), url: $url}}}' > release/latest.json
+{{/TAURI_UPDATER}}
+          (cd release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.event.repository.name }}-${{ steps.version.outputs.version }}-linux
+          path: release/
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: Draft the GitHub Release
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      # Build provenance attestations.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ github.event.repository.name }}-${{ needs.build.outputs.version }}-linux
+          path: release/
+      - name: Check the files against their checksums
+        run: cd release && sha256sum --check SHA256SUMS
+
+      - name: Repository visibility
+        id: visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" >> "$GITHUB_OUTPUT"
+      # Attestations need a public repository (or GitHub Enterprise).
+      - if: steps.visibility.outputs.private == 'false'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release/*
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          awk -v heading="## [$VERSION]" 'index($0, heading) == 1 { found = 1; next } found && /^## / { exit } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" release/* --draft --verify-tag --title "{{NAME}} $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

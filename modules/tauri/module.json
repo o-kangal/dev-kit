@@ -1,0 +1,22 @@
+{
+  "description": "Tauri desktop app, Linux releases: a tag builds AppImage, deb and rpm and drafts a GitHub Release (checked versions, CHANGELOG notes, checksums, provenance, AppImage update information for AppImage managers); optional signed updater artifacts. CI's Rust job gets the system libraries from a cache.",
+  "requires": [
+    "rust",
+    "ts"
+  ],
+  "vars": {
+    "TAURI_DIR": {
+      "description": "Directory holding src-tauri and the package.json with the Tauri CLI when it isn't the repository root, e.g. apps/desktop",
+      "default": "",
+      "pattern": "^$|^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$"
+    },
+    "TAURI_UPDATER": {
+      "description": "`true` to sign updater artifacts and publish latest.json for Tauri's updater (needs the TAURI_SIGNING_PRIVATE_KEY secrets). Empty for none",
+      "default": "",
+      "pattern": "^$|^true$"
+    }
+  },
+  "owned": [
+    ".github/tauri-packages.txt"
+  ]
+}

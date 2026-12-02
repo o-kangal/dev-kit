@@ -52,7 +52,9 @@ describe('render', () => {
 describe('every module combination', () => {
   for (const modules of combinations()) {
     test(modules.join(', ') || 'core only', () => {
-      const { files } = renderProject(modules, VARS);
+      const { files, mods } = renderProject(modules, VARS);
+      // Modules a requested one brings with it (tauri brings rust and ts) count as enabled.
+      const enabled = mods.map((mod) => mod.name);
       for (const [path, content] of files) {
         assert.doesNotMatch(content, /\{\{[#^/]?[A-Za-z][A-Za-z0-9_-]*\}\}/, `${path} has a leftover template marker`);
         if (path.endsWith('.json') && path !== 'scripts/tsconfig.json') assert.doesNotThrow(() => JSON.parse(content), `${path} is not valid JSON`);
@@ -62,10 +64,11 @@ describe('every module combination', () => {
       assert.ok(settings.permissions.deny.includes('Edit(AGENTS.md)'));
       assert.equal(new Set(settings.permissions.allow).size, settings.permissions.allow.length, 'duplicate allow rules');
       const ci = files.get('.github/workflows/ci.yml');
-      assert.equal(ci.includes('  web:'), modules.includes('ts'));
-      assert.equal(ci.includes('  site:'), modules.includes('cloudflare-pages') && !modules.includes('ts'));
-      assert.equal(ci.includes('  rust:'), modules.includes('rust'));
-      assert.equal(files.has('.github/workflows/deploy.yml'), modules.includes('cloudflare-pages'));
+      assert.equal(ci.includes('  web:'), enabled.includes('ts'));
+      assert.equal(ci.includes('  site:'), enabled.includes('cloudflare-pages') && !enabled.includes('ts'));
+      assert.equal(ci.includes('  rust:'), enabled.includes('rust'));
+      assert.equal(files.has('.github/workflows/deploy.yml'), enabled.includes('cloudflare-pages'));
+      assert.equal(files.has('.github/workflows/release.yml'), enabled.includes('tauri'));
       // Every action is pinned to a full commit SHA.
       for (const content of [...files].filter(([p]) => p.startsWith('.github/workflows/')).map(([, c]) => c)) {
         for (const [, ref] of content.matchAll(/uses: ([^\s#]+)/g)) {
@@ -333,6 +336,52 @@ describe('compose', () => {
     for (const bad of ['deploy/compose.yaml', 'compose.json', 'my-compose.yml', '']) {
       assert.throws(() => renderProject(['compose'], { ...VARS, COMPOSE_FILE: bad }), /COMPOSE_FILE/, bad);
     }
+  });
+});
+
+describe('tauri', () => {
+  test('brings rust and ts, a release workflow and the package list', () => {
+    const { mods, files, owned } = renderProject(['tauri'], VARS);
+    assert.deepEqual(mods.map((mod) => mod.name), ['core', 'rust', 'ts', 'tauri']);
+    assert.ok(owned.has('.github/tauri-packages.txt'));
+    assert.doesNotMatch(files.get('.github/tauri-packages.txt'), /#/, 'xargs would install comments as packages');
+    const release = files.get('.github/workflows/release.yml');
+    assert.match(release, /^ {2}APP_DIR: \.$/m);
+    assert.match(release, /tags: \['v\*'\]/);
+    assert.match(release, /gh release create "v\$VERSION" release\/\* --draft --verify-tag --title "Demo \$VERSION"/);
+    assert.match(release, /LDAI_UPDATE_INFORMATION="gh-releases-zsync\|/);
+    assert.doesNotMatch(release, /TAURI_SIGNING_PRIVATE_KEY|createUpdaterArtifacts|latest\.json/, 'no updater without TAURI_UPDATER');
+    // The publish job alone may write, and only on a tag.
+    assert.match(release, /^permissions:\n {2}contents: read$/m);
+    assert.match(release, /publish:[\s\S]*if: github\.ref_type == 'tag'[\s\S]*contents: write/);
+  });
+  test('TAURI_UPDATER signs the updater files and writes latest.json', () => {
+    const release = renderProject(['tauri'], { ...VARS, TAURI_UPDATER: 'true' }).files.get('.github/workflows/release.yml');
+    assert.match(release, /TAURI_SIGNING_PRIVATE_KEY: \$\{\{ secrets\.TAURI_SIGNING_PRIVATE_KEY \}\}/);
+    assert.match(release, /--config '\{"bundle":\{"createUpdaterArtifacts":true\}\}'/);
+    assert.match(release, /release\/latest\.json/);
+  });
+  test('TAURI_DIR moves the paths, and CI installs the libraries for the Rust job', () => {
+    const { files } = renderProject(['tauri'], { ...VARS, TAURI_DIR: 'apps/desktop' });
+    assert.match(files.get('.github/workflows/release.yml'), /^ {2}APP_DIR: apps\/desktop$/m);
+    const { allow } = JSON.parse(files.get('.claude/settings.json')).permissions;
+    assert.ok(allow.includes('Edit(apps/desktop/src-tauri/**)'));
+    assert.match(files.get('AGENTS.md'), /`pnpm --dir apps\/desktop exec tauri dev`/);
+    assert.match(files.get('docs/recipes.md'), /## Desktop releases[\s\S]*`apps\/desktop\/src-tauri\/Cargo\.toml`/);
+    const rust = files.get('.github/workflows/ci.yml').match(/^ {2}rust:\n[\s\S]*?\n\n/m)[0];
+    assert.match(rust, /xargs -a \.github\/tauri-packages\.txt/);
+    assert.match(rust, /key: tauri-apt-/);
+    assert.match(rust, /timeout-minutes: 40/);
+  });
+  test('without tauri the Rust job and the docs stay as they were', () => {
+    const { files } = renderProject(['rust'], VARS);
+    assert.doesNotMatch(files.get('.github/workflows/ci.yml'), /tauri/);
+    assert.match(files.get('.github/workflows/ci.yml'), /^ {2}rust:\n(?: {4}.*\n){2} {4}timeout-minutes: 30$/m);
+    assert.doesNotMatch(files.get('docs/recipes.md'), /Desktop releases/);
+    assert.ok(!files.has('.github/workflows/release.yml'));
+  });
+  test('rejects a TAURI_DIR that would break the paths', () => {
+    for (const bad of ['apps/desktop/', './apps', '../apps', '/apps']) assert.throws(() => renderProject(['tauri'], { ...VARS, TAURI_DIR: bad }), /TAURI_DIR/, bad);
   });
 });
 

@@ -44,11 +44,41 @@ jobs:
   rust:
     name: Rust (fmt, clippy, test, cargo deny)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: {{#tauri}}40{{/tauri}}{{^tauri}}30{{/tauri}}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+{{#tauri}}
+      # The packages Tauri builds against (.github/tauri-packages.txt) come from GitHub's cache: an
+      # Ubuntu mirror can stall this step for many minutes. A new runner image or package list
+      # starts from the newest earlier cache, so only packages whose version changed are downloaded
+      # again; apt still checks each one against the signed index.
+      - name: Runner image
+        id: image
+        run: echo "id=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Restore Tauri system packages
+        id: apt-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/apt/archives
+            ~/apt/lists
+          key: tauri-apt-${{ steps.image.outputs.id }}-${{ hashFiles('.github/tauri-packages.txt') }}
+          restore-keys: tauri-apt-
+      - name: Install Tauri system libraries
+        # A stuck mirror fails here instead of eating the job's timeout.
+        timeout-minutes: 10
+        env:
+          CACHED: ${{ steps.apt-cache.outputs.cache-hit }}
+        run: |
+          mkdir -p ~/apt/archives/partial ~/apt/lists/partial
+          apt=(sudo apt-get -o Acquire::Retries=3 -o Dir::Cache::Archives="$HOME/apt/archives" -o Dir::State::Lists="$HOME/apt/lists")
+          if [ "$CACHED" != true ]; then "${apt[@]}" update; fi
+          xargs -a .github/tauri-packages.txt "${apt[@]}" install -y --no-install-recommends
+          # apt ran as root; the cache is saved as the runner user.
+          sudo chown -R "$USER" ~/apt
+{{/tauri}}
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
           toolchain: stable

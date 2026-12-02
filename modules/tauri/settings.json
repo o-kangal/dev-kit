@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit({{#TAURI_DIR}}{{TAURI_DIR}}/{{/TAURI_DIR}}src-tauri/**)",
+      "Edit({{#TAURI_DIR}}{{TAURI_DIR}}/{{/TAURI_DIR}}src/**)",
+      "Edit({{#TAURI_DIR}}{{TAURI_DIR}}/{{/TAURI_DIR}}package.json)"
+    ]
+  }
+}

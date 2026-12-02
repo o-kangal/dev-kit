@@ -110,6 +110,28 @@ For a release that collects several tasks:
    ```
 5. Before the owner tags, wait until CI and CodeQL are green on `main` for the merge commit (see "Watching CI after a push").
 
+{{#tauri}}
+## Desktop releases
+
+`.github/workflows/release.yml` builds the Linux packages (AppImage, deb, rpm) on the oldest supported Ubuntu runner, so they run on newer systems too. A `v*` tag drafts a GitHub Release with them, `SHA256SUMS` and, while the repository is public, build provenance{{#TAURI_UPDATER}}, plus the signed updater files (`.sig`, `latest.json`){{/TAURI_UPDATER}}. Running the workflow by hand from the Actions tab is a dry run: the same build, kept as a workflow artifact for a week.
+
+To release a version:
+
+1. Set it in `{{#TAURI_DIR}}{{TAURI_DIR}}/{{/TAURI_DIR}}src-tauri/tauri.conf.json` (unless it reads the version from Cargo.toml or a package.json), `{{#TAURI_DIR}}{{TAURI_DIR}}/{{/TAURI_DIR}}src-tauri/Cargo.toml` (a literal `version = "x.y.z"`) and `{{#TAURI_DIR}}{{TAURI_DIR}}/{{/TAURI_DIR}}package.json`, and date its `CHANGELOG.md` section (`## [1.2.0] - 2026-12-01`). The workflow refuses a tag that disagrees with any of them, and takes the release notes from that section.
+2. Merge it to `main` (with the release-on-a-branch steps above), wait for CI and CodeQL, then tag the merged commit and push the tag: `git tag -s v1.2.0 -m "{{NAME}} 1.2.0" && git push origin v1.2.0`.
+3. Review the draft release on GitHub and publish it. Only a published release is "latest", which AppImage managers{{#TAURI_UPDATER}} and the updater{{/TAURI_UPDATER}} read.
+
+Pitfalls:
+
+- **`productName` without spaces:** GitHub renames release files that contain spaces, so the update information would point at nothing; the workflow stops on such a name.
+- **AppImage managers** (Gear Lever and others) read the update information embedded in the AppImage, and the `.zsync` file published beside it, which the workflow checks against the AppImage. They read it only when a file is added, so the first release that carries it can't be reached through the manager from a release before it; the first real end-to-end test is the release after.
+- **System libraries** for the build are listed one per line, without comments, in `.github/tauri-packages.txt`; CI's Rust job installs the same list from a cache. Add a library there when a plugin needs one (a tray icon needs `libayatana-appindicator3-dev`).
+- **Linux only:** macOS and Windows builds need their own runners, signing and notarization; the kit adds them when a project has done it.
+{{#TAURI_UPDATER}}
+- **Updater keys:** create the pair once with `pnpm --dir {{#TAURI_DIR}}{{TAURI_DIR}}{{/TAURI_DIR}}{{^TAURI_DIR}}.{{/TAURI_DIR}} exec tauri signer generate -w ~/.tauri/<app>.key`, put the public key under `plugins.updater.pubkey` in `tauri.conf.json` with `"endpoints": ["https://github.com/{{REPO}}/releases/latest/download/latest.json"]`, and store the private key and its password as the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` repository secrets (`gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/<app>.key`). Keep a backup of the private key outside the machine: without it, installed apps can never be updated again.
+{{/TAURI_UPDATER}}
+
+{{/tauri}}
 ## Cleaning up branches after squash merges
 
 `git branch -d` refuses squash-merged branches, because their commits never reached `main`. Delete only branches whose tip is exactly what the PR merged:

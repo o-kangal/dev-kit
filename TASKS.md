@@ -40,7 +40,9 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
    still proves every image builds from the context Compose gives it.
 3. **Module names and variables (before Task 2 and Task 3):** ✅ Resolved 2026-12-02 for Task 2:
    `compose`, with `COMPOSE_FILE` (default `compose.yaml`) for the Compose file at the repository
-   root, where `docker compose` and Dependabot look for it. Task 3's names are decided at its start.
+   root, where `docker compose` and Dependabot look for it. Resolved 2026-12-02 for Task 3: `tauri`,
+   with `TAURI_DIR` and `TAURI_UPDATER`; a tag must match the versions in `tauri.conf.json`,
+   `Cargo.toml` and `package.json` and have a dated CHANGELOG section, which gives the notes.
 4. **Relation of `compose` to `DOCKER_DIRS` (before Task 2):** ✅ Resolved 2026-12-02: one `docker`
    CI job. With `compose` it builds through Compose (any build context, never an image twice);
    without it, per directory as before. `DOCKER_DIRS` lists the directories holding a Dockerfile,
@@ -116,7 +118,7 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ### Task 3: `tauri` module (Linux releases)
-- **Status:** ⏳ Pending
+- **Status:** ✅ Completed (2026-12-02)
 - **Type:** Code + Docs
 - **Human Step:** None
 - **Read-Only Context Files:** `modules/ts/*`, `modules/rust/*`, `bin/dev-kit.mjs`,

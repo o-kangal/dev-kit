@@ -43,6 +43,10 @@ Always run these commands from the repository root:
 - **Python Tests:** `uv {{#PY_DIR}}--directory {{PY_DIR}} {{/PY_DIR}}run pytest`
 - **Python Audit:** `uv {{#PY_DIR}}--directory {{PY_DIR}} {{/PY_DIR}}run pip-audit`
 {{/python}}
+{{#tauri}}
+- **Desktop Dev:** `pnpm --dir {{#TAURI_DIR}}{{TAURI_DIR}}{{/TAURI_DIR}}{{^TAURI_DIR}}.{{/TAURI_DIR}} exec tauri dev`
+- **Desktop Build:** `pnpm --dir {{#TAURI_DIR}}{{TAURI_DIR}}{{/TAURI_DIR}}{{^TAURI_DIR}}.{{/TAURI_DIR}} exec tauri build --bundles appimage` (releases come from `.github/workflows/release.yml`; `docs/recipes.md`, "Desktop releases")
+{{/tauri}}
 {{#compose}}
 - **Compose Check:** `docker compose --env-file .env.example config --quiet` (CI also rejects ports beyond `127.0.0.1` and `env_file`)
 - **Compose Build:** `docker compose build --pull`
