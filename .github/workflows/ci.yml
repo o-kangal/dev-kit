@@ -1,6 +1,6 @@
-# Every push and pull request: the kit's tests, actionlint over every rendered module combination,
-# and gitleaks. Actions are pinned to commit SHAs (the tag is in the comment); Dependabot keeps
-# them current.
+# Every push and pull request: the kit's tests, actionlint and zizmor over every rendered module
+# combination, and gitleaks. Actions are pinned to commit SHAs (the tag is in the comment);
+# Dependabot keeps them current.
 name: CI
 
 on:
@@ -35,6 +35,12 @@ jobs:
           lint() { docker run --rm -v "$1:/repo" -w /repo docker.io/rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color=false; }
           lint "$PWD"
           for dir in "$RUNNER_TEMP"/rendered/*/; do echo "== $dir"; lint "$dir"; done
+      - name: zizmor (the kit's own workflows and every rendered combination)
+        # Offline, without a token: the audits that need GitHub's API are left out.
+        run: |
+          audit() { docker run --rm -v "$1:/repo:ro" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --offline --format=plain .; }
+          audit "$PWD"
+          for dir in "$RUNNER_TEMP"/rendered/*/; do echo "== $dir"; audit "$dir"; done
 
   security:
     name: Secret scan (gitleaks)

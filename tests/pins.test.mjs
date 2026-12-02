@@ -21,6 +21,7 @@ function tree(name, files) {
 }
 
 const IMAGE = 'docker.io/example/tool:v1.2.3@sha256:' + 'a'.repeat(64);
+const GHCR = 'ghcr.io/example/audit:1.0.0@sha256:' + 'c'.repeat(64);
 const imagePin = { name: 'docker.io/example/tool', version: 'v1.2.3', digest: `sha256:${'a'.repeat(64)}`, source: 'github:example/tool', text: '{name}:{version}@{digest}', files: ['.github/workflows/ci.yml'] };
 
 describe('pins.json', () => {
@@ -30,11 +31,12 @@ describe('pins.json', () => {
   test('reports a pin in the tree that is not listed', () => {
     const root = tree('unlisted', {
       '.github/workflows/ci.yml': `run: docker run ${IMAGE}\n`,
+      '.github/workflows/audit.yml': `run: docker run ${GHCR}\n`,
       'modules/x/files/deploy.yml': 'run: npx --yes wrangler@4.1.0 deploy\n      version: 0.1.2\n',
       'modules/x/files/pyproject.toml.template': 'dev = ["pytest==9.2.0"]\n',
     });
     const problems = inventoryProblems(root, { pins: [], vendored: [] });
-    for (const text of [IMAGE, 'wrangler@4.1.0', 'version: 0.1.2', '"pytest==9.2.0"']) {
+    for (const text of [IMAGE, GHCR, 'wrangler@4.1.0', 'version: 0.1.2', '"pytest==9.2.0"']) {
       assert.ok(problems.some((problem) => problem.includes(`${text} is not listed`)), `${text} was not reported`);
     }
   });

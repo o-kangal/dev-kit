@@ -23,6 +23,16 @@
       ]
     },
     {
+      "name": "ghcr.io/zizmorcore/zizmor",
+      "version": "1.33.1",
+      "digest": "sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516",
+      "source": "github:zizmorcore/zizmor",
+      "text": "{name}:{version}@{digest}",
+      "files": [
+        ".github/workflows/ci.yml"
+      ]
+    },
+    {
       "name": "uv",
       "version": "0.13.11",
       "source": "github:astral-sh/uv",

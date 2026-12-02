@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pins
+  cancel-in-progress: true
+
 jobs:
   drift:
     name: Pin drift

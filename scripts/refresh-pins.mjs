@@ -20,7 +20,7 @@ const ACTION = /uses: ([\w.-]+\/[\w.-]+)((?:\/[\w.-]+)*)@([0-9a-f]{40}) # (v\d+\
 // Pins in the tree that must be listed in pins.json: images by digest, `npx` tools, seed packages,
 // and version inputs of setup actions.
 const SHAPES = [
-  /docker\.io\/[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}/g,
+  /(?:docker\.io|ghcr\.io)\/[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}/g,
   /(?<=npx --yes )[@\w./-]+@\d+\.\d+\.\d+/g,
   /"[\w.-]+==[^"]+"/g,
   /(?<=^\s*)version: \d+\.\d+\.\d+(?=\s*$)/gm,
