@@ -27,6 +27,7 @@ export const VERSION = readFileSync(join(KIT, 'VERSION'), 'utf8').trim();
 export const MANIFEST = '.dev-kit.json';
 const SETTINGS = '.claude/settings.json';
 const DEPENDABOT = '.github/dependabot.yml';
+const PRETTIERIGNORE = '.prettierignore';
 
 const PLACEHOLDER = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
 // A block is named after a module (lower case) or a variable (upper case).
@@ -43,7 +44,7 @@ export function loadModules() {
   for (const name of readdirSync(join(KIT, 'modules')).sort()) {
     const dir = join(KIT, 'modules', name);
     const meta = JSON.parse(readFileSync(join(dir, 'module.json'), 'utf8'));
-    modules.set(name, { name, dir, requires: [], vars: {}, codeql: [], actions: [], owned: [], ...meta });
+    modules.set(name, { name, dir, requires: [], vars: {}, codeql: [], actions: [], owned: [], when: {}, ...meta });
   }
   return modules;
 }
@@ -171,6 +172,18 @@ function mergeDependabot(mods, enabled, vars) {
   ].join('\n');
 }
 
+/** `.prettierignore` for `PRETTIER`: the files the kit manages, so formatting never makes `check` report them. */
+function prettierIgnore(files, owned) {
+  const managed = [...files.keys()].filter((path) => !owned.has(path)).sort();
+  return [
+    '# Files the dev-kit renders and `check` compares: formatted by the kit, not by Prettier.',
+    ...managed.map((path) => `/${path}`),
+    `/${MANIFEST}`,
+    '/pnpm-lock.yaml',
+    '',
+  ].join('\n');
+}
+
 /** Renders a whole project in memory: Map of project-relative path -> content. */
 export function renderProject(names, given, { settings = true, extras = {} } = {}) {
   const mods = resolveModules(names);
@@ -181,6 +194,8 @@ export function renderProject(names, given, { settings = true, extras = {} } = {
   for (const mod of mods) {
     const root = join(mod.dir, 'files');
     for (const path of filesUnder(root)) {
+      // `when` in module.json renders a file only while a variable is set: { ".prettierrc.json": "PRETTIER" }.
+      if (path in mod.when && vars[mod.when[path]] === '') continue;
       if (owner.has(path)) throw new KitError(`${path} comes from both ${owner.get(path)} and ${mod.name}.`);
       owner.set(path, mod.name);
       files.set(path, render(readFileSync(join(root, path), 'utf8'), enabled, vars, `modules/${mod.name}/files/${path}`));
@@ -189,6 +204,7 @@ export function renderProject(names, given, { settings = true, extras = {} } = {
   if (settings) files.set(SETTINGS, mergeSettings(mods, enabled, vars, extras));
   files.set(DEPENDABOT, mergeDependabot(mods, enabled, vars));
   const owned = new Set(mods.flatMap((mod) => mod.owned));
+  if (enabled.has('ts') && vars.PRETTIER) files.set(PRETTIERIGNORE, prettierIgnore(files, owned));
   return { mods, vars, files, owned };
 }
 

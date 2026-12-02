@@ -4,6 +4,14 @@
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      # @types/node follows the Node major in the workflows; move both together
+      # (docs/recipes.md, "Moving to a new Node major").
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+      # typescript-eslint supports TypeScript up to 6.0.x for now; lift this when it supports 7.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]

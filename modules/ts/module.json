@@ -1,10 +1,15 @@
 {
-  "description": "pnpm + strict TypeScript + Vitest + ESLint: tsconfig, eslint config, CI job (typecheck, lint, test, build, audit), Dependabot for npm.",
+  "description": "pnpm + strict TypeScript + Vitest + ESLint: tsconfig, eslint config, a pnpm-workspace.yaml with the supply-chain settings, CI job (typecheck, lint, test, build, audit), Dependabot for npm, optional Prettier.",
   "vars": {
     "TS_DIR": {
       "description": "Directory holding the TypeScript package when it isn't the repository root, e.g. frontend; the root then needs a pnpm workspace whose scripts delegate to it",
       "default": "",
       "pattern": "^$|^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$"
+    },
+    "PRETTIER": {
+      "description": "`true` to format with Prettier: adds `.prettierrc.json` and a `.prettierignore` that keeps the kit's files out; the project's `lint` script runs `prettier --check .` from the repository root. Empty for none",
+      "default": "",
+      "pattern": "^$|^true$"
     }
   },
   "codeql": [
@@ -12,5 +17,12 @@
   ],
   "actions": [
     "pnpm/action-setup@*"
-  ]
+  ],
+  "owned": [
+    "pnpm-workspace.yaml",
+    ".prettierrc.json"
+  ],
+  "when": {
+    ".prettierrc.json": "PRETTIER"
+  }
 }

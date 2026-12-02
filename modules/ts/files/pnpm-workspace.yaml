@@ -1,0 +1,12 @@
+# pnpm settings. A dependency version must be a day old; an explicit setting makes a too-new
+# version fail the install instead of being added to minimumReleaseAgeExclude without a word.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+{{#TS_DIR}}
+
+packages:
+  - {{TS_DIR}}
+{{/TS_DIR}}
+
+# Dependencies allowed to run install scripts, each checked before it is added (e.g. `esbuild: true`).
+allowBuilds: {}

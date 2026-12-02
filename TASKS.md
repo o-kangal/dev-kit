@@ -39,7 +39,8 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 3. **Docker image builds in CI (before Task 7):** ✅ Resolved 2026-12-02: a core variable,
    `DOCKER_DIRS`, adds a `docker build` job, so a Dependabot `docker` PR is tested by CI rather
    than by a note someone may forget.
-4. **Prettier in `ts` (before Task 8):** a variable (`PRETTIER`, empty by default) or init guidance only?
+4. **Prettier in `ts` (before Task 8):** ✅ Resolved 2026-12-02: a variable, `PRETTIER`, so every
+   project gets the same tested setup and the ignore list follows the kit's files by itself.
 5. **Pages Functions (before Task 9):** a variable (`FUNCTIONS_DIR`, empty by default) bringing
    the permission, `functions/tsconfig.json` and the typecheck note?
 6. **Python module shape (before Task 10):** `PY_DIR` like `TS_DIR`; pydantic's mypy plugin always
@@ -234,7 +235,7 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ### Task 8: `ts` module
-- **Status:** ⏳ Pending
+- **Status:** ✅ Completed (2026-12-02)
 - **Type:** Code + Docs
 - **Human Step:** None
 - **Read-Only Context Files:** `modules/ts/module.json`

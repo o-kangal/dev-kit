@@ -18,6 +18,8 @@ All notable changes to the kit. The format follows [Keep a Changelog](https://ke
 - `/dev-kit init`: the first-push warning covers Dependabot's update job and the `@dependabot rebase` its PRs need afterwards; the `gh repo create` line comes filled in with description and homepage; the settings step runs the script.
 - New dependencies: pick a version at least a day old (`npm view <pkg> time`), in `next-task` and the `ts` guardrail in `AGENTS.md` (apply by hand).
 - `DOCKER_DIRS` (core, optional): the directories that hold a Dockerfile. It adds a `docker` CI job that builds every image (deploy waits for it) and a Dependabot `docker` entry that ignores base-image majors and Python and nginx minors. `docs/recipes.md` gains "Docker images" (index digests, Dependabot PRs, inputs Dependabot never touches, an allowlist `.dockerignore`), and `node-version` inputs carry a "keep in step" comment.
+- `ts`: seeds a project-owned `pnpm-workspace.yaml` with `minimumReleaseAge: 1440` and `minimumReleaseAgeStrict: true` (pnpm's built-in default is not strict and adds too-new versions to `minimumReleaseAgeExclude` silently), `allowBuilds`, and `packages` for `TS_DIR`. `Edit(pnpm-workspace.yaml)` and `Edit(*.html)` at the package root are allowed. ESLint ignores `.wrangler/`, `.venv/` and `tests/fixtures/`, and `tsconfig.json` excludes `tests/fixtures`. Dependabot ignores `@types/node` and TypeScript majors. Init notes TypeScript 6.0.x, `vite-env.d.ts`, `allowBuilds` and `packageManagerDependencies`.
+- `ts`: optional `PRETTIER`: `.prettierrc.json` (project-owned) and a generated `.prettierignore` listing every file the kit renders. `module.json` gains `when`, which renders a file only while a variable is set.
 
 ### Fixed
 

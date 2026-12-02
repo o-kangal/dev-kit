@@ -109,16 +109,22 @@ describe('TS_DIR', () => {
   test('defaults to the repository root', () => {
     const { files } = renderProject(['ts'], VARS);
     assert.deepEqual(JSON.parse(files.get('tsconfig.json')).include, ['src', 'tests', '*.config.ts']);
+    assert.deepEqual(JSON.parse(files.get('tsconfig.json')).exclude, ['tests/fixtures'], 'fixtures are data, not checked code');
     const { allow } = JSON.parse(files.get('.claude/settings.json')).permissions;
     assert.ok(allow.includes('Edit(src/**)'));
-    assert.ok(!allow.includes('Edit(pnpm-workspace.yaml)'));
+    // pnpm-workspace.yaml holds allowBuilds and the release-age settings, also at the root.
+    assert.ok(allow.includes('Edit(pnpm-workspace.yaml)'));
+    assert.ok(allow.includes('Edit(*.html)'));
+    assert.doesNotMatch(files.get('pnpm-workspace.yaml'), /packages:/);
   });
   test('moves the paths into the subdirectory', () => {
     const { files } = renderProject(['ts'], { ...VARS, TS_DIR: 'apps/web' });
     assert.deepEqual(JSON.parse(files.get('tsconfig.json')).include, ['apps/web/src', 'apps/web/tests', 'apps/web/*.config.ts']);
+    assert.deepEqual(JSON.parse(files.get('tsconfig.json')).exclude, ['apps/web/tests/fixtures']);
     assert.match(files.get('eslint.config.js'), /'apps\/web\/tests\/\*\*'/);
     const { allow } = JSON.parse(files.get('.claude/settings.json')).permissions;
-    for (const rule of ['Edit(apps/web/src/**)', 'Edit(apps/web/package.json)', 'Edit(apps/web/vite.config.ts)', 'Edit(pnpm-workspace.yaml)', 'Edit(package.json)']) assert.ok(allow.includes(rule), rule);
+    for (const rule of ['Edit(apps/web/src/**)', 'Edit(apps/web/package.json)', 'Edit(apps/web/vite.config.ts)', 'Edit(apps/web/*.html)', 'Edit(pnpm-workspace.yaml)', 'Edit(package.json)']) assert.ok(allow.includes(rule), rule);
+    assert.match(files.get('pnpm-workspace.yaml'), /^packages:\n {2}- apps\/web$/m);
     assert.ok(!allow.includes('Edit(src/**)'));
   });
   test('rejects paths that would break the templates', () => {
@@ -181,6 +187,36 @@ describe('unlisted actions', () => {
     const path = join(dir, '.dev-kit.json');
     writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), project: { actions: ['astral-sh/setup-uv@*'] } }));
     assert.deepEqual(check(dir, { log: quiet }).unlisted, []);
+  });
+});
+
+describe('ts', () => {
+  test('pnpm-workspace.yaml makes the release age strict and is project-owned', () => {
+    const { files, owned } = renderProject(['ts'], VARS);
+    assert.match(files.get('pnpm-workspace.yaml'), /^minimumReleaseAge: 1440\nminimumReleaseAgeStrict: true$/m);
+    assert.ok(owned.has('pnpm-workspace.yaml'));
+  });
+  test('ESLint skips tool state and test fixtures', () => {
+    const config = renderProject(['ts'], VARS).files.get('eslint.config.js');
+    for (const glob of ['**/.wrangler/**', '**/.venv/**', '**/tests/fixtures/**']) assert.ok(config.includes(`'${glob}'`), glob);
+  });
+  test('Dependabot leaves @types/node and TypeScript majors alone', () => {
+    const dependabot = renderProject(['ts'], VARS).files.get('.github/dependabot.yml');
+    for (const name of ["'@types/node'", 'typescript']) assert.match(dependabot, new RegExp(`dependency-name: ${name}\\n {8}update-types: \\[version-update:semver-major\\]`), name);
+  });
+  test('PRETTIER adds the config and ignores every file the kit compares', () => {
+    const off = renderProject(['ts'], VARS).files;
+    assert.ok(!off.has('.prettierrc.json') && !off.has('.prettierignore'));
+    const { files, owned } = renderProject(['ts', 'cloudflare-pages'], { ...VARS, PRETTIER: 'true' });
+    assert.deepEqual(JSON.parse(files.get('.prettierrc.json')), { singleQuote: true, printWidth: 100 });
+    const ignored = files.get('.prettierignore').split('\n').filter((line) => line.startsWith('/'));
+    const compared = [...files.keys()].filter((path) => !owned.has(path) && path !== '.prettierignore').map((path) => `/${path}`);
+    assert.deepEqual(ignored.filter((line) => !['/pnpm-lock.yaml', '/.dev-kit.json'].includes(line)).sort(), compared.sort());
+    assert.ok(ignored.includes('/.github/workflows/ci.yml') && !ignored.includes('/README.md'));
+    assert.throws(() => renderProject(['ts'], { ...VARS, PRETTIER: 'yes' }), /PRETTIER/);
+  });
+  test('PRETTIER is ignored without ts', () => {
+    assert.ok(!renderProject([], { ...VARS, PRETTIER: 'true' }).files.has('.prettierignore'));
   });
 });
 

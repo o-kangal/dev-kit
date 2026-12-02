@@ -8,13 +8,15 @@
       "Edit({{#TS_DIR}}{{TS_DIR}}/{{/TS_DIR}}public/**)",
       "Edit(package.json)",
       "Edit(tsconfig.json)",
-{{#TS_DIR}}
       "Edit(pnpm-workspace.yaml)",
+      "Edit({{#TS_DIR}}{{TS_DIR}}/{{/TS_DIR}}*.html)",
+{{#TS_DIR}}
       "Edit({{TS_DIR}}/package.json)",
       "Edit({{TS_DIR}}/tsconfig.json)",
 {{/TS_DIR}}
       "Edit({{#TS_DIR}}{{TS_DIR}}/{{/TS_DIR}}vite.config.ts)",
       "Edit({{#TS_DIR}}{{TS_DIR}}/{{/TS_DIR}}vitest.config.ts)",
+      "Edit(.prettierrc.json)",
       "Edit(eslint.config.js)"
     ],
     "deny": [

@@ -61,7 +61,7 @@ A module is added when a real project needs it, built from what that project nee
 | Module | Adds |
 |---|---|
 | `core` (always) | `AGENTS.md`, `SPEC.md`, `TASKS.md`, `.claude/skills/next-task`, `.claude/settings.json`, CI with gitleaks, CodeQL, Dependabot for Actions, rulesets for `main` and `v*` tags, `docs/github-settings.md`, `scripts/apply-github-settings.sh`, `docs/recipes.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `.editorconfig`, `.gitignore`, `.gitleaks.toml` |
-| `ts` | pnpm + strict TypeScript: `tsconfig.json`, `eslint.config.js`, `.npmrc`; CI job (typecheck, lint, test, build, audit); Dependabot for npm |
+| `ts` | pnpm + strict TypeScript: `tsconfig.json`, `eslint.config.js`, `.npmrc`, `pnpm-workspace.yaml` (strict release age); optional Prettier (`PRETTIER`); CI job (typecheck, lint, test, build, audit); Dependabot for npm |
 | `rust` | CI job (fmt, clippy, test, cargo deny); `deny.toml`; Dependabot for Cargo |
 | `cloudflare-pages` | Deploy of `DIST_DIR` to Cloudflare Pages from CI after every check passes on `main`, with an optional `BUILD_COMMAND`; wrangler through `npx`, so no `package.json` is needed; a CI job that checks the published folder when there is no `ts`; a post-deploy check that the live page is exactly the built one; `docs/deploy.md` |
 
@@ -91,7 +91,7 @@ Every file under `modules/<name>/files/` lands at the same path in the project.
 - `{{VAR}}` is replaced by a variable. Names are upper case, so GitHub's `${{ github.ref }}` is left alone. A module declares its variables in `module.json` (`description`, optional `default`, optional `pattern` that a value must match). `DATE`, `YEAR`, `DEV_KIT_VERSION`, `CODEQL_LANGUAGES` and `ALLOWED_ACTIONS` are filled automatically from the enabled modules.
 - `{{#ts}}` … `{{/ts}}` keeps lines only when `ts` is enabled, and `{{^ts}}` … `{{/ts}}` only when it isn't. With an upper-case name (`{{#BUILD_COMMAND}}`) the block depends on whether the variable is empty. A marker goes on its own line, or opens and closes within one line. Blocks nest.
 - `settings.json` and `dependabot.yml` next to `module.json` are fragments, rendered like any template and then merged into `.claude/settings.json` and `.github/dependabot.yml`.
-- `module.json` also takes `requires`, `codeql` (CodeQL languages), `actions` (third-party actions to allow) and `owned`. A variable with `"default": ""` may stay empty. Use `requires` only when a module cannot work without another one, not because the first project that used it had both.
+- `module.json` also takes `requires`, `codeql` (CodeQL languages), `actions` (third-party actions to allow), `owned`, and `when`, which renders a file only while a variable is set (`{ ".prettierrc.json": "PRETTIER" }`). A variable with `"default": ""` may stay empty. Use `requires` only when a module cannot work without another one, not because the first project that used it had both.
 
 A new module is a new directory. Add a test case if it changes `ci.yml`, then run `node --test`.
 
