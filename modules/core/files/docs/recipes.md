@@ -157,6 +157,25 @@ The next task starts from the updated `main`. Never stack a task's branch on ano
 
 ## Releases
 
+### Before a release
+
+The pull request checks catch what is new in each change. Before a release, look at what has piled up:
+
+- **Open alerts:** `gh api 'repos/{{REPO}}/dependabot/alerts?state=open' --jq length` and `gh api 'repos/{{REPO}}/code-scanning/alerts?state=open' --jq length` (code scanning answers only while the repository is public). Fix each one, or dismiss it on GitHub with the reason.
+{{#compose}}
+- **Accepted image findings:** a `.grype.yaml` rule whose `until` date falls before the next release is reviewed now: the fix may have shipped, or the reason may no longer hold.
+{{/compose}}
+{{^compose}}
+{{#DOCKER_DIRS}}
+- **Accepted image findings:** a `.grype.yaml` rule whose `until` date falls before the next release is reviewed now: the fix may have shipped, or the reason may no longer hold.
+{{/DOCKER_DIRS}}
+{{/compose}}
+{{#security}}
+- **Security audit:** run `/security-audit`. Its report stays in the git-ignored `docs/private/security/`; Critical and High findings it confirms are fixed through their tasks before the release, and the rest are recorded as tasks or as accepted, with the reason.
+{{/security}}
+
+### The release
+
 Tasks reach `main` through their own pull requests. The release is one more:
 
 1. A `release/<version>` branch with the release commit only: the dated CHANGELOG section and the version files.

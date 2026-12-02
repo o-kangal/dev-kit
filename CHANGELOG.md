@@ -2,6 +2,27 @@
 
 All notable changes to the kit. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Projects record the version they were set up with in `.dev-kit.json`; `/dev-kit update` reads this file from there.
 
+## [0.5.0] - 2026-12-03
+
+Security in three layers: while the agent works, on every pull request, and before a release. Projects take the kit-managed changes with `/dev-kit update`; entries that name project-owned files (`AGENTS.md`, `SECURITY.md`, `.gitignore`, `docs/github-settings.md`) are applied by hand. After the update, run `bash scripts/apply-github-settings.sh` again so the `main` ruleset takes the new rules. Action pins are unchanged except `astral-sh/setup-uv` v10.4.1: `actions/setup-node` v7.2.0 was still younger than a day.
+
+### Added
+
+- Agents may not read secret files: `.env`, `.env.*` (except `.env.example`), `*.pem`, `*.key`, `~/.ssh` and `~/.aws`. `.gitignore` also ignores `*.pem` and `*.key` (project-owned: add them by hand), and `docs/recipes.md` ("What the permissions cover") names what still gets through.
+- CI's new `workflows` job ("Workflow audit (zizmor)") audits `.github/` with a digest-pinned zizmor, offline and without a token; the Cloudflare deploy waits for it. `docs/recipes.md` says how to fix a finding or accept one inline with its reason.
+- CI's `docker` job scans every image it builds, through Compose or from `DOCKER_DIRS`, with a digest-pinned Grype that reads the saved image and never gets the Docker socket. It fails on high or critical vulnerabilities that have a fix, so a project with an outdated base image can turn red after the update. Accepted findings go in a seeded, project-owned `.grype.yaml`, each with an `until YYYY-MM-DD:` reason; CI fails on a rule without a date or past it.
+- CC Safety Net, a Claude Code plugin that parses every command before it runs: `install.sh --safety-net` (or answering yes when asked) installs v2.9.0 from the kit's own marketplace, pinned to the commit its release workflow published and checked by rebuilding it from the tag, then confirms the installed commit and that the hook blocks `git reset --hard`. Projects get a seeded `.cc-safety-net/policy.json` at `strict`, and their settings deny the plugin's unpinned `npx` install and update. `docs/recipes.md` ("CC Safety Net") says what to do when a command is blocked.
+- New `security` module: the OWASP skill (`owasp-security`: Top 10:2025, ASVS 5.0, the LLM and Agentic Top 10 2026), vendored unchanged from agamm/claude-code-owasp (MIT) at a pinned commit and denied to edits, and the kit's own `/security-audit`: reconnaissance and a threat model, one hunter per area and attack class with a local proof, a fresh agent that tries to disprove every candidate, and a report in the git-ignored `docs/private/security/`. It never changes code; confirmed findings become `TASKS.md` tasks once the owner approves them.
+- `docs/recipes.md`: "Before a release" (open alerts, `.grype.yaml` dates and, with `security`, an audit) and "One pull request per task".
+- The kit itself: `pins.json` lists every pin Dependabot can't see (images, tools, seed packages, vendored files) and a weekly Pins workflow fails when one is behind; SkillSpector scans every skill the kit ships; `SECURITY.md` sets the rules for third-party code in the kit (pinned, licensed, read in full, scanned, registered, updated by diff).
+
+### Changed
+
+- Changes reach `main` only through squash-merged pull requests whose CI checks pass, with no new high or critical CodeQL alert. The required checks are rendered from the enabled modules. `next-task` works on one branch and pull request per task; `AGENTS.md` (project-owned: apply by hand) says the same. `codeql.yml` can be started by hand, which `docs/github-settings.md` (project-owned: apply by hand) uses when a repository goes public: the ruleset needs CodeQL results for `main` before any pull request can merge.
+- The destructive command denies cover the spellings agents write: recursive `rm` in every flag order, `find` with `-delete` or `-exec rm`, `git clean`, commands that discard changes (`checkout --`, `checkout .`, `checkout -f`, `restore`, `switch -f`, `switch --discard-changes`), `stash drop` and `clear`, and force pushes through a `+` refspec. `docs/recipes.md` lists them with what to use instead.
+- `SECURITY.md` lists zizmor and, for projects that build images, Grype (project-owned: apply by hand).
+- Pins: uv 0.13.12 in the Python job, `astral-sh/setup-uv` v10.4.1.
+
 ## [0.4.0] - 2026-12-02
 
 Projects take the kit-managed changes with `/dev-kit update`; entries that name project-owned files (`AGENTS.md`) are applied by hand. Action pins are unchanged: the newer `actions/setup-node` v7.2.0 and `astral-sh/setup-uv` v10.4.1 (and uv 0.13.11) were still younger than a day and wait for the next update.

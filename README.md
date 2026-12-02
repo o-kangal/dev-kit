@@ -29,12 +29,21 @@ This kit makes that setup repeatable and keeps it current. Each lesson from a re
 | Area | What is set up |
 |---|---|
 | **Plan for the agent** | `AGENTS.md` (commands, invariants, prohibitions), `SPEC.md` (behaviour), `TASKS.md` (ordered tasks with verification and an explicit human step), and a `next-task` skill that does exactly one task end to end |
-| **Agent permissions** | `.claude/settings.json` from every module: source folders and the language's tools are allowed; reading secret files (`.env`, keys, `~/.ssh`, `~/.aws`), editing `AGENTS.md`, unpinned installs (`pnpm add`, `cargo add`, `uv add`), force-pushing and destructive commands are denied |
+| **Agent permissions** | `.claude/settings.json` from every module: source folders and the language's tools are allowed; reading secret files (`.env`, keys, `~/.ssh`, `~/.aws`), editing `AGENTS.md`, unpinned installs (`pnpm add`, `cargo add`, `uv add`), force-pushing and destructive commands are denied; a strict `.cc-safety-net/policy.json` for CC Safety Net, which parses each command before it runs |
 | **CI** | One job per language (typecheck, lint, test, build, audit), Docker and Compose checks, a Grype scan of every image built, gitleaks over the whole history, zizmor over the workflows, CodeQL for every language in use |
 | **Supply chain** | Exact dependency versions, a one-day minimum release age for npm and Python packages, GitHub Actions pinned to commit SHAs, Dependabot with cooldowns and ignore rules for runtime majors |
 | **Repository** | Rulesets for `main` (changes only through squash-merged pull requests whose CI checks pass, no new high or critical CodeQL alert, signed commits, linear history, no force-push or deletion) and for `v*` tags (signed, never moved or deleted), a script that applies and reads back every GitHub setting, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` |
 | **Delivery** | Cloudflare Pages deploys with a check that the live site is exactly the build; Tauri releases with checked versions, checksums, provenance and AppImage update information |
+| **Security review** | With `security`: the OWASP skill for reviews while working, and `/security-audit` for a full audit before a release, reported privately and never fixing code on its own |
 | **Recipes** | `docs/recipes.md`: watching CI after a push, Dependabot PR sequencing, rebasing without force-push, one pull request per task, releases, browser checks for UI tasks, Docker and Compose rules |
+
+### Security in three layers
+
+1. **While the agent works:** permission denies keep secret files and destructive commands out of reach, and CC Safety Net, if installed, parses every command before it runs and blocks the destructive ones the patterns miss.
+2. **On every pull request:** gitleaks, CodeQL, zizmor over the workflows, the language's dependency audit, Grype over every image built, and Dependabot; `main` takes only squash-merged pull requests whose checks pass.
+3. **Before a release:** with the `security` module, `/security-audit` maps the code, hunts per attack class, and keeps only the findings a second agent fails to disprove.
+
+None of these is a security boundary on its own; they catch mistakes at three different moments, and the kit holds the third-party code it ships to the same standard ([`SECURITY.md`](SECURITY.md#third-party-code-in-the-kit)).
 
 ## How work flows
 
