@@ -65,11 +65,11 @@ Only what the chosen modules need, each with a proposed value from step 1:
 - For `ts`: `TS_DIR`, left empty when the package is at the repository root. With a subdirectory (`frontend`), the root needs a pnpm workspace whose scripts delegate to it, because CI and AGENTS.md run from the root; plan that for the first task.
 - For `cloudflare-pages`: `SITE_URL`, `CF_PROJECT`, `BUILD_COMMAND` (empty for files deployed as they are) and `DIST_DIR`. A site without a build needs its pages in their own folder, never the repository root, which would publish `.git` and the docs. If that means moving files, say so here.
 - **License**: MIT (permissive), AGPL-3.0 (changes must stay open, also when run as a service), or none (all rights reserved). For a site or portfolio, also ask whether the content (texts, images, CV) stays all rights reserved while the code is MIT.
-- **Visibility**: public (free rulesets, CodeQL, secret scanning; everything in history becomes visible, including commit email addresses, so check it for personal data first) or private. For public, when the effective `user.email` is a personal address, recommend the GitHub noreply address in this repository's local config.
+- **Visibility**: public (free rulesets, CodeQL, secret scanning; everything in history becomes visible, including commit email addresses, so check it for personal data first) or private. For public, when the effective `user.email` is a personal address, recommend the GitHub noreply address in this repository's local config. When an existing repository goes public, walk through "Making the repository public" in `docs/github-settings.md` with the user first.
 
 ### 4. Agree on the plan, then render
 
-Show the plan in one message: modules, variables, license, the files that will be created, the ones that will be kept and how they will be merged, the files that will move, and whether `git init` is needed. Say so when a language module is chosen before its manifest exists: the CI job fails until `package.json` or `Cargo.toml` arrives, so the setup commit and the task that creates it should be pushed together. Don't make the job conditional to hide this.
+Show the plan in one message: modules, variables, license, the files that will be created, the ones that will be kept and how they will be merged, the files that will move, and whether `git init` is needed. Say so when a language module is chosen before its manifest exists: the CI job fails until `package.json` or `Cargo.toml` arrives, and so does Dependabot's update job for that language (`dependency_file_not_found`), so the setup commit and the task that creates it should be pushed together. Don't make the job conditional to hide this. Dependabot PRs opened while `main` was red keep their failing run: after `main` is green, comment `@dependabot rebase` on each before merging.
 
 Ask for an explicit go-ahead. If there is no repository yet, run `git init -b main`. Move personal content into `docs/private/` before the first commit, and confirm with `git check-ignore` after rendering. Then show the dry run and render, without permissions first, because they deny edits to `AGENTS.md`, which you fill next:
 
@@ -99,7 +99,7 @@ Explain what `.claude/settings.json` will allow and deny (from `"$KIT"/modules/*
 "project": { "permissions": { "allow": ["Edit(backend/**)"], "deny": [] }, "actions": ["owner/repo@*"] }
 ```
 
-Then render again to add the file: `node "$KIT/bin/dev-kit.mjs" init .`. After this, `.dev-kit.json` is read-only for agents; later changes go to the user as a diff.
+Then render again to add the file: `node "$KIT/bin/dev-kit.mjs" init .`. `init` never overwrites, so when `project.actions` is set, first remove the two files that list the allowed actions and are still unedited, `rm docs/github-settings.md scripts/apply-github-settings.sh`, so they are rendered with the project's actions. After this, `.dev-kit.json` is read-only for agents; later changes go to the user as a diff.
 
 Suggest domain skills for `.claude/skills/` where the project has rules the task text can't carry (for example an audit of its encryption code, or how to write a database migration); write them only if the user wants them now.
 
@@ -117,8 +117,8 @@ Report: modules, files created and kept, what you filled, what is still open. Th
 
 1. Before the first commit: commit identity and SSH signing, if `git config commit.gpgsign` isn't `true` or a public repository would record a personal email address. Prefer the repository's local config, and give the exact commands from `docs/github-settings.md`. The `main` ruleset rejects unsigned commits.
 2. Tools reported missing in step 1.
-3. Without a remote: `gh repo create <REPO> --public|--private --source=. --remote=origin`.
-4. The commands in `docs/github-settings.md` (run with `!`; the public-only ones after the repository is public).
+3. Without a remote: the filled-in command, with the description and, if there is one, the site URL: `gh repo create <REPO> --public|--private --source=. --remote=origin --description "<DESCRIPTION>" --homepage <SITE_URL>`.
+4. `! bash scripts/apply-github-settings.sh`, which applies `docs/github-settings.md` and reads it back (the public-only settings once the repository is public; rerun it after making it public). Before it, say in 1–2 sentences what it changes.
 5. `docs/deploy.md` one-time setup when `cloudflare-pages` is enabled.
 
 Propose one conventional commit (`chore: set up dev-kit <version>`) and wait for approval. If pushing to `main` deploys (an existing Git integration), say so before pushing.

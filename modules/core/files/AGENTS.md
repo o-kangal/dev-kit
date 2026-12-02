@@ -57,7 +57,7 @@ Always run these commands from the repository root:
 
 {{#ts}}
 - **DO NOT** use TypeScript `any`. Use precise types, or `unknown` with type guards.
-- **DO NOT** install dependencies with `pnpm add` (denied in `.claude/settings.json`). Write them into `package.json` by hand at an exact version (`npm view <pkg> version`), then run `pnpm install`.
+- **DO NOT** install dependencies with `pnpm add` (denied in `.claude/settings.json`). Write them into `package.json` by hand at an exact version published at least a day ago (`npm view <pkg> time`; CI rejects newer ones), then run `pnpm install`.
 {{/ts}}
 {{#rust}}
 - **DO NOT** install crates with `cargo add` (denied). Write them into `Cargo.toml` by hand at a current version (`cargo search <crate>`), under a license `deny.toml` allows.

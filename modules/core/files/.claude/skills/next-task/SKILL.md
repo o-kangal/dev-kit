@@ -33,9 +33,9 @@ Write a short plan: the files you'll touch and the invariants at risk. Confirm t
 
 When the docs conflict or the plan can't run as written, prefer SPEC.md over TASKS.md for behaviour and AGENTS.md for guardrails, and mention the conflict in the report. Never resolve one by weakening a guardrail, and never route around a deny rule in `.claude/settings.json` (shell redirection, another tool): ask the user instead.
 
-A new third-party GitHub Action needs the owner: `.dev-kit.json` is read-only for agents, so name the action in the report and give the exact `project.actions` change and the command from `docs/github-settings.md`.
+A new third-party GitHub Action needs the owner: `.dev-kit.json` is read-only for agents, so name the action in the report and give the exact `project.actions` change, then `bash scripts/apply-github-settings.sh` once the script lists the action (see `docs/github-settings.md`).
 
-Dependency installs are denied. Write a new dependency into the manifest by hand at an exact, current version (`npm view <pkg> version`, `cargo search <crate>`), then install from it.
+Dependency installs are denied. Write a new dependency into the manifest by hand at an exact version (`npm view <pkg> version`, `cargo search <crate>`), then install from it. Pick a version published at least a day ago (`npm view <pkg> time`): a package manager with a minimum release age rejects newer ones in CI, even when a cached local install accepted them.
 
 When the design relies on how a library, database or API behaves (how a parser splits a token, what an endpoint returns on an edge case), probe the real thing with a small query or script first. Don't design from memory; a two-line probe is cheaper than a migration.
 

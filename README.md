@@ -60,7 +60,7 @@ A module is added when a real project needs it, built from what that project nee
 
 | Module | Adds |
 |---|---|
-| `core` (always) | `AGENTS.md`, `SPEC.md`, `TASKS.md`, `.claude/skills/next-task`, `.claude/settings.json`, CI with gitleaks, CodeQL, Dependabot for Actions, rulesets for `main` and `v*` tags, `docs/github-settings.md`, `docs/recipes.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `.editorconfig`, `.gitignore`, `.gitleaks.toml` |
+| `core` (always) | `AGENTS.md`, `SPEC.md`, `TASKS.md`, `.claude/skills/next-task`, `.claude/settings.json`, CI with gitleaks, CodeQL, Dependabot for Actions, rulesets for `main` and `v*` tags, `docs/github-settings.md`, `scripts/apply-github-settings.sh`, `docs/recipes.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `.editorconfig`, `.gitignore`, `.gitleaks.toml` |
 | `ts` | pnpm + strict TypeScript: `tsconfig.json`, `eslint.config.js`, `.npmrc`; CI job (typecheck, lint, test, build, audit); Dependabot for npm |
 | `rust` | CI job (fmt, clippy, test, cargo deny); `deny.toml`; Dependabot for Cargo |
 | `cloudflare-pages` | Deploy of `DIST_DIR` to Cloudflare Pages from CI after every check passes on `main`, with an optional `BUILD_COMMAND`; wrangler through `npx`, so no `package.json` is needed; a CI job that checks the published folder when there is no `ts`; a post-deploy check that the live page is exactly the built one; `docs/deploy.md` |

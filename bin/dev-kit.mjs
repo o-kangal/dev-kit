@@ -328,7 +328,7 @@ export function check(dir, { diff = false, all = false, log = console.log } = {}
   } finally {
     if (scratch) rmSync(scratch, { recursive: true, force: true });
   }
-  for (const { action, file } of result.unlisted) log(`unlisted ${action} in ${file} (add it to project.actions in ${MANIFEST}, then apply docs/github-settings.md)`);
+  for (const { action, file } of result.unlisted) log(`unlisted ${action} in ${file} (add it to project.actions in ${MANIFEST}, re-render scripts/apply-github-settings.sh, then run it)`);
   log(`project at dev-kit ${manifest.version}, kit is ${VERSION}: ${result.same.length} unchanged, ${result.differs.length} differ, ${result.pins.length} differ only in action pins${result.pins.length && !all ? ' (--all lists them)' : ''}, ${result.missing.length} missing, ${result.unlisted.length} unlisted actions, ${result.owned.length} project-owned not compared${all ? '' : ' (--all compares them)'}.`);
   return result;
 }

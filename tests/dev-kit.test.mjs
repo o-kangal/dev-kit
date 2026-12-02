@@ -1,5 +1,6 @@
 // `node --test`: renders every module combination and checks the output and the script's rules.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -140,12 +141,15 @@ describe('project additions', () => {
     const dir = withProject('extras');
     rmSync(join(dir, '.claude/settings.json'));
     rmSync(join(dir, 'docs/github-settings.md'));
+    assert.deepEqual(check(dir, { log: quiet }).differs, ['scripts/apply-github-settings.sh'], 'the script lists the old actions until it is re-rendered');
+    rmSync(join(dir, 'scripts/apply-github-settings.sh'));
     init(dir, { log: quiet });
     const { permissions } = JSON.parse(readFileSync(join(dir, '.claude/settings.json'), 'utf8'));
     assert.ok(permissions.allow.includes('Edit(backend/**)'));
     assert.ok(permissions.deny.includes('Bash(uv add *)'));
     assert.ok(permissions.deny.includes('Edit(AGENTS.md)'), 'module rules stay');
     assert.match(readFileSync(join(dir, 'docs/github-settings.md'), 'utf8'), /astral-sh\/setup-uv@\*/);
+    assert.match(readFileSync(join(dir, 'scripts/apply-github-settings.sh'), 'utf8'), /astral-sh\/setup-uv@\*/);
     assert.deepEqual(JSON.parse(readFileSync(join(dir, '.dev-kit.json'), 'utf8')).project, project);
     const report = check(dir, { log: quiet });
     assert.deepEqual(report.differs, []);
@@ -177,6 +181,24 @@ describe('unlisted actions', () => {
     const path = join(dir, '.dev-kit.json');
     writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), project: { actions: ['astral-sh/setup-uv@*'] } }));
     assert.deepEqual(check(dir, { log: quiet }).unlisted, []);
+  });
+});
+
+describe('apply-github-settings.sh', () => {
+  test('renders to valid bash with the repository and the allowed actions in every combination', () => {
+    combinations().forEach((modules, index) => {
+      const dir = join(scratch, `settings-script-${index}`);
+      init(dir, { modules, vars: VARS, log: quiet });
+      const path = join(dir, 'scripts/apply-github-settings.sh');
+      const script = readFileSync(path, 'utf8');
+      assert.ok(!script.includes('{{'), modules.join(', '));
+      assert.match(script, /^R=repos\/o-kangal\/demo$/m);
+      const allowed = script.match(/"patterns_allowed":(\[.*?\])\}/);
+      assert.ok(allowed, 'selected actions are rendered');
+      assert.deepEqual(JSON.parse(allowed[1]), JSON.parse(renderProject(['core', ...modules], VARS).vars.ALLOWED_ACTIONS));
+      const syntax = spawnSync('bash', ['-n', path], { encoding: 'utf8' });
+      assert.equal(syntax.status, 0, syntax.stderr);
+    });
   });
 });
 
