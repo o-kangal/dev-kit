@@ -30,6 +30,52 @@ gh run watch <databaseId> --exit-status
 - **Versions Dependabot never touches:** inputs such as `node-version` or a setup action's `version:` don't move with the images. When an image moves a tool (a new Node or uv in the base image), update the matching input in the workflows in the same PR; the comment next to each input names what it follows.
 - **Build context:** a `.dockerignore` that starts with `*` and lists what the image needs with `!` entries keeps `.env` and other local files out of the context, whatever is added to the directory later.
 
+## Checking a page in a browser
+
+For tasks that change what a page shows. Tests don't see layout, themes, the CSP or the keyboard; a headless browser does. It runs from a temporary directory and never becomes a project dependency.
+
+1. Start the app as AGENTS.md says (dev server or a local preview of the build) and note its URL.
+2. In a fresh temporary directory, install `playwright-core` (no browser download) and write the script below as `check.mjs`. It uses the newest Chromium headless shell in Playwright's cache (`~/.cache/ms-playwright`), even when it is older than the one `playwright-core` expects. If there is none, ask the user to install one rather than downloading it yourself.
+   ```bash
+   tmp=$(mktemp -d) && cd "$tmp" && npm init -y >/dev/null && npm install --no-save playwright-core@<version>
+   ```
+3. Run `node check.mjs <url> <tmp>/shots` and look at every screenshot (the Read tool shows images).
+
+```js
+// Browser check: screenshots per width and theme, page errors, CSP violations, horizontal scroll, keyboard focus.
+import { chromium } from 'playwright-core';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
+const [url, out = 'shots'] = process.argv.slice(2);
+const cache = join(homedir(), '.cache/ms-playwright');
+const shell = readdirSync(cache).filter((d) => d.startsWith('chromium_headless_shell-')).sort().at(-1);
+const browser = await chromium.launch({ executablePath: join(cache, shell, 'chrome-headless-shell-linux64/chrome-headless-shell') });
+let failed = false;
+for (const width of [375, 1280]) for (const colorScheme of ['light', 'dark']) {
+  const page = await browser.newPage({ viewport: { width, height: 800 }, colorScheme });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP: ${e.violatedDirective} ${e.blockedURI}`)));
+  await page.goto(url, { waitUntil: 'networkidle' });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  if (overflow) errors.push('horizontal scroll');
+  await page.keyboard.press('Tab');
+  const focused = await page.evaluate(() => document.activeElement?.tagName ?? 'none');
+  await page.screenshot({ path: `${out}/${String(width)}-${colorScheme}.png`, fullPage: true });
+  console.log(`${String(width)} ${colorScheme}: focus ${focused}; ${errors.length ? errors.join('; ') : 'no page errors, no horizontal scroll'}`);
+  failed ||= errors.length > 0;
+  await page.close();
+}
+await browser.close();
+process.exitCode = failed ? 1 : 0;
+```
+
+- Report the standard lines per width and theme: "no page errors, no horizontal scroll", which element the first Tab focuses, and any CSP violation (they appear as console errors; an inline `<style>` or `<script>` is the usual cause).
+- Add the task's own states: open a dialog, submit a form, switch a setting, and screenshot each.
+- When the page shows computed results, recompute a few of them independently from the API in the same script and compare, rather than trusting what the page renders.
+
 ## No force-push
 
 Force-pushing is denied and the `main` ruleset blocks non-fast-forward pushes. When a branch must be rebased after its base changed:

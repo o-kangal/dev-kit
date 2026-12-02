@@ -57,6 +57,8 @@ Run, from the repo root:
 
 If something fails, fix the cause and rerun. The bar is zero errors and zero new warnings.
 
+When the task changes what a page shows, check it in a headless browser as in "Checking a page in a browser" in `docs/recipes.md`, and put its lines (page errors, horizontal scroll, focus, CSP) in the report.
+
 Test fixtures are small, so size rules and heuristics can look right on them and wrong on real input. When it is cheap, suggest running the feature once on real data after the tests pass, and name its cost (time, API calls, money) so the user can decide. If a failure is outside the task's control (missing system libraries, no network, a permission deny), stop and report it with the output. Don't mark the task done.
 
 If the task hit a non-obvious problem worth remembering, propose a **Known Pitfalls** entry for AGENTS.md in the report, as a command the user runs (see "Files you may not edit").
@@ -88,7 +90,7 @@ A changed expected value (a count, an outline, a snapshot) looks like a weakened
 
 Then propose a conventional commit message (`feat:`, `fix:`, `chore:`, `docs:`, `ci:`, …; summary line under 72 characters, body explaining why) and **wait for the user's approval**. Once approved: check `git status` and `git add -n .` for files that must not be committed (secrets, `.env`, build output), commit, and push. Then watch the runs of that commit until they pass, as in "Watching CI after a push" in `docs/recipes.md`, and report a failure instead of leaving it. Don't commit before approval, and don't start the next task.
 
-`docs/recipes.md` also covers Dependabot PRs, rebasing without force-push, releases on a branch, and branch cleanup. Read the recipe before doing any of these.
+`docs/recipes.md` also covers Dependabot PRs, Docker images, browser checks, rebasing without force-push, releases on a branch, and branch cleanup. Read the recipe before doing any of these.
 
 ## Facts in reports and docs
 

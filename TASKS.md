@@ -309,7 +309,7 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ### Task 11: Browser check recipe
-- **Status:** ⏳ Pending
+- **Status:** ✅ Completed (2026-12-02)
 - **Type:** Docs
 - **Human Step:** None
 - **Read-Only Context Files:** `docs/recipes.md` template
