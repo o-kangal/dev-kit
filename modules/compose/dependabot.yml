@@ -1,0 +1,20 @@
+  # The images the Compose file runs as they are (`image:`). Dockerfiles' `FROM` lines are the
+  # `docker` entry's, through DOCKER_DIRS.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # As for the `docker` entry: a major, or a minor where the minor is the release line (Python,
+    # nginx stable), is a migration to make by hand.
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
+      - dependency-name: python
+        update-types: [version-update:semver-minor]
+      - dependency-name: nginx
+        update-types: [version-update:semver-minor]
+    groups:
+      compose:
+        patterns: ['*']

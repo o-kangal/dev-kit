@@ -119,6 +119,39 @@ jobs:
 
 {{/ts}}
 {{/cloudflare-pages}}
+{{#compose}}
+  docker:
+    name: Docker images (Compose rules, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # `docker compose` reads COMPOSE_FILE. `.env` is never committed, so every step takes the
+    # variables from `.env.example`.
+    env:
+      COMPOSE_FILE: {{COMPOSE_FILE}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compose file is valid
+        run: docker compose --env-file .env.example config --quiet
+      # Services stay on this machine unless a port is opened on purpose, and each one gets only the
+      # variables it reads (`environment:`), never a whole env file with every secret in it.
+      - name: Ports only on 127.0.0.1, no env_file
+        run: |
+          config=$(docker compose --env-file .env.example config --format json --no-env-resolution)
+          open=$(jq -r '.services | to_entries[] | .key as $name | (.value.ports // [])[]
+            | select((.host_ip // "") | IN("127.0.0.1", "::1") | not)
+            | "\($name): \(.published // "any"):\(.target) on \(.host_ip // "every interface")"' <<<"$config")
+          if [ -n "$open" ]; then echo "::error::Ports published beyond localhost (bind them to 127.0.0.1):"; echo "$open"; exit 1; fi
+          files=$(jq -r '.services | to_entries[] | select(.value.env_file != null) | .key' <<<"$config")
+          if [ -n "$files" ]; then echo "::error::Services with env_file (list the variables under environment: instead):"; echo "$files"; exit 1; fi
+      # Builds every image from the context Compose gives it, so a Dependabot base-image update is
+      # tested before it is merged.
+      - name: docker compose build
+        run: docker compose --env-file .env.example build --pull
+
+{{/compose}}
+{{^compose}}
 {{#DOCKER_DIRS}}
   docker:
     name: Docker images (build)
@@ -140,6 +173,7 @@ jobs:
           done
 
 {{/DOCKER_DIRS}}
+{{/compose}}
   security:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-24.04
@@ -173,9 +207,14 @@ jobs:
 {{#python}}
       - python
 {{/python}}
+{{#compose}}
+      - docker
+{{/compose}}
+{{^compose}}
 {{#DOCKER_DIRS}}
       - docker
 {{/DOCKER_DIRS}}
+{{/compose}}
       - security
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:

@@ -26,9 +26,22 @@ gh run watch <databaseId> --exit-status
 ## Docker images
 
 - **Pin base images by tag and index digest:** `FROM python:3.13.5-slim@sha256:…`. Take the digest from the top `Digest:` line of `docker buildx imagetools inspect <tag>`, which is the multi-arch index. A platform manifest digest stops matching the tag.
-- **Dependabot `docker` PRs:** the `docker` CI job builds every image in `DOCKER_DIRS`, so a green PR has built the new base. A major (or a Python or nginx minor) is ignored in `.github/dependabot.yml`; move it by hand together with CI and the code.
+- **Dependabot `docker` PRs:** the `docker` CI job builds every image (each directory in `DOCKER_DIRS`{{#compose}}, or everything through Compose{{/compose}}), so a green PR has built the new base. A major (or a Python or nginx minor) is ignored in `.github/dependabot.yml`; move it by hand together with CI and the code.
 - **Versions Dependabot never touches:** inputs such as `node-version` or a setup action's `version:` don't move with the images. When an image moves a tool (a new Node or uv in the base image), update the matching input in the workflows in the same PR; the comment next to each input names what it follows.
 - **Build context:** a `.dockerignore` that starts with `*` and lists what the image needs with `!` entries keeps `.env` and other local files out of the context, whatever is added to the directory later.
+{{#compose}}
+
+### Compose
+
+CI's `docker` job validates `{{COMPOSE_FILE}}` with the variables of `.env.example`, fails on the first two rules below, and builds every image through Compose. Dependabot updates the file's `image:` lines (the `docker-compose` entry) and the Dockerfiles' `FROM` lines (the `docker` entry, for the directories in `DOCKER_DIRS`).
+
+- **Ports on `127.0.0.1`:** `127.0.0.1:${API_PORT:-8000}:8000`, never `8000:8000`, which opens the service to the network; Docker writes its own firewall rules for published ports, and on many hosts they take effect before the host firewall's. A service that must be reachable from outside is a deliberate change to the CI step, named in the report.
+- **Only the variables a service reads:** list them under `environment:` (`API_KEY: ${API_KEY:-}`), never `env_file: .env`, which hands every secret in the file to every service. A variable that must be set is `${NAME:?set NAME in .env}`, so a missing one stops `docker compose up` with a message.
+- **Startup order:** a healthcheck on every service another one needs, and `depends_on: {db: {condition: service_healthy}}`; `docker compose up --wait` then returns once everything is healthy.
+- **Least privilege:** `cap_drop: [ALL]` and `security_opt: [no-new-privileges:true]` on the services you build, and a non-root `USER` in their Dockerfiles. Add back a capability only when a service fails without it, and say which.
+- **Data:** named volumes for databases. `docker compose down -v` deletes them, so agents never run it.
+- **A Dockerfile built from the repository root** (`build: {context: ., dockerfile: backend/Dockerfile}`) uses the root `.dockerignore`; list the subdirectories it copies there.
+{{/compose}}
 
 ## Checking a page in a browser
 

@@ -1,6 +1,6 @@
 # dev-kit
 
-A development system for [Claude Code](https://claude.com/claude-code) projects, packaged so a new project starts with it on day one: an agent-ready plan (`AGENTS.md`, `SPEC.md`, `TASKS.md` and a `next-task` skill), tight Claude permissions, CI with secret scanning and CodeQL, Dependabot, branch rulesets, security docs, and optional modules for TypeScript, Rust and Cloudflare Pages.
+A development system for [Claude Code](https://claude.com/claude-code) projects, packaged so a new project starts with it on day one: an agent-ready plan (`AGENTS.md`, `SPEC.md`, `TASKS.md` and a `next-task` skill), tight Claude permissions, CI with secret scanning and CodeQL, Dependabot, branch rulesets, security docs, and optional modules for TypeScript, Rust, Python, Docker Compose and Cloudflare Pages.
 
 It has two halves:
 
@@ -50,8 +50,9 @@ node bin/dev-kit.mjs check ../my-app --diff
 
 Modules come in layers that combine freely:
 
-- **Language modules** (`ts`, `rust`) bring the checks for one language.
+- **Language modules** (`ts`, `rust`, `python`) bring the checks for one language.
 - **Deploy modules** (`cloudflare-pages`) publish a directory, whatever made it: plain HTML, a framework build, any language's output.
+- **Runtime modules** (`compose`) run the project's services together: CI validates the Docker Compose file, keeps ports on `127.0.0.1` and secrets scoped per service, and builds every image.
 - **Frameworks** (React, Astro, …) are not modules. The framework's own scaffolder sets them up, and their rules go into project skills.
 
 So a plain HTML site is `cloudflare-pages` alone, an Astro site is `ts` + `cloudflare-pages`, and a Rust/WASM site is `rust` + `cloudflare-pages`.
@@ -64,6 +65,7 @@ A module is added when a real project needs it, built from what that project nee
 | `ts` | pnpm + strict TypeScript: `tsconfig.json`, `eslint.config.js`, `.npmrc`, `pnpm-workspace.yaml` (strict release age); optional Prettier (`PRETTIER`); CI job (typecheck, lint, test, build, audit); Dependabot for npm |
 | `rust` | CI job (fmt, clippy, test, cargo deny); `deny.toml`; Dependabot for Cargo |
 | `python` | uv + Python: a seed `pyproject.toml` in `PY_DIR` (exact pins, one-day `exclude-newer`, ruff, strict mypy with optional pydantic plugin, pytest); CI job (ruff, mypy, pytest, pip-audit); Dependabot for uv; CodeQL for Python |
+| `compose` | Docker Compose: CI validates `COMPOSE_FILE` with `.env.example`, rejects ports beyond `127.0.0.1` and `env_file`, and builds every image (with `DOCKER_DIRS`, Dependabot also updates the Dockerfiles); Dependabot for the file's images; project-owned seeds for an allowlist `.dockerignore` and `.env.example`; `docker compose` permissions without `down -v` |
 | `cloudflare-pages` | Deploy of `DIST_DIR` to Cloudflare Pages from CI after every check passes on `main`, with an optional `BUILD_COMMAND`; wrangler through `npx`, so no `package.json` is needed; a CI job that checks the published folder when there is no `ts`; a post-deploy check that the live page is exactly the built one; `docs/deploy.md` |
 
 Files a project rewrites after setup (`AGENTS.md`, `SPEC.md`, `TASKS.md`, `README.md`, …) are listed as `owned` in their `module.json`. `check` skips them unless you pass `--all`. It also counts, without listing, files that differ only in action pins (the commit SHA and tag comment Dependabot bumps); `--all` lists them too.

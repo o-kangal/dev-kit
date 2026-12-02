@@ -38,12 +38,16 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 2. **Compose checks in CI (before Task 2):** ✅ Resolved 2026-12-02: `docker compose config` and
    `docker compose build --pull`, no `up --wait` smoke test: it needs no `.env`, stays fast, and
    still proves every image builds from the context Compose gives it.
-3. **Module names and variables (before Task 2 and Task 3):** proposed `compose` (`COMPOSE_FILE`,
-   default `compose.yaml`) and `tauri` (`TAURI_DIR`, the directory holding `src-tauri`, and
-   `TAURI_UPDATER` for signed updater artifacts). Decide with the owner at the start of Task 2.
-4. **Relation of `compose` to `DOCKER_DIRS` (before Task 2):** with `compose`, CI builds through
-   Compose; `DOCKER_DIRS` stays for Dockerfiles without Compose. Decide whether both may be set at
-   once (two jobs building the same images) or `init` should steer to one.
+3. **Module names and variables (before Task 2 and Task 3):** ✅ Resolved 2026-12-02 for Task 2:
+   `compose`, with `COMPOSE_FILE` (default `compose.yaml`) for the Compose file at the repository
+   root, where `docker compose` and Dependabot look for it. Task 3's names are decided at its start.
+4. **Relation of `compose` to `DOCKER_DIRS` (before Task 2):** ✅ Resolved 2026-12-02: one `docker`
+   CI job. With `compose` it builds through Compose (any build context, never an image twice);
+   without it, per directory as before. `DOCKER_DIRS` lists the directories holding a Dockerfile,
+   because Dependabot's `docker-compose` entry updates only the file's `image:` lines, not the
+   Dockerfiles' `FROM` lines. The job also fails on a port published beyond `127.0.0.1` and on
+   `env_file`, so the two rules that keep services private and secrets scoped are checked, not
+   only written down.
 
 ---
 
@@ -78,7 +82,7 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ### Task 2: `compose` module
-- **Status:** ⏳ Pending
+- **Status:** ✅ Completed (2026-12-02)
 - **Type:** Code + Docs
 - **Human Step:** None
 - **Read-Only Context Files:** `modules/python/*` (as the pattern), `bin/dev-kit.mjs`,

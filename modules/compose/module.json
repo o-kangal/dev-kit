@@ -1,0 +1,14 @@
+{
+  "description": "Docker Compose: CI validates the Compose file, checks that ports stay on 127.0.0.1 and no service takes a whole env file, and builds every image; Dependabot for the file's images; seeds an allowlist .dockerignore and .env.example.",
+  "vars": {
+    "COMPOSE_FILE": {
+      "description": "Name of the Compose file at the repository root: compose.yaml, compose.yml, docker-compose.yaml or docker-compose.yml",
+      "default": "compose.yaml",
+      "pattern": "^(docker-)?compose\\.ya?ml$"
+    }
+  },
+  "owned": [
+    ".dockerignore",
+    ".env.example"
+  ]
+}

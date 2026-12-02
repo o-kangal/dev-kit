@@ -1,0 +1,6 @@
+# Allowlist: a build context holds only what the images need, so `.env`, keys and local caches can
+# never reach an image, whatever is added to the repository later. List each file or directory a
+# Dockerfile copies with a `!` entry (`!backend/`, `!package.json`), then exclude what must not
+# come along again (`**/node_modules`). A Dockerfile whose context is a subdirectory reads the
+# `.dockerignore` there instead.
+*

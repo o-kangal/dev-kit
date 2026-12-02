@@ -291,6 +291,51 @@ describe('DOCKER_DIRS', () => {
   });
 });
 
+describe('compose', () => {
+  test('one docker job that checks the rules and builds through Compose, also with DOCKER_DIRS', () => {
+    for (const DOCKER_DIRS of ['', 'backend']) {
+      const { files } = renderProject(['compose', 'cloudflare-pages'], { ...VARS, DOCKER_DIRS });
+      const ci = files.get('.github/workflows/ci.yml');
+      assert.equal(ci.match(/^ {2}docker:$/gm)?.length, 1, 'exactly one docker job');
+      assert.match(ci, /COMPOSE_FILE: compose\.yaml\n/);
+      assert.match(ci, /config --format json --no-env-resolution/);
+      assert.match(ci, /docker compose --env-file \.env\.example build --pull/);
+      assert.doesNotMatch(ci, /docker build --pull "\$dir"/, 'no second build per directory');
+      assert.match(ci, /needs:\n(?: {6}- \w+\n)*? {6}- docker\n/);
+    }
+  });
+  test('Dependabot covers the Compose images, and the Dockerfiles only through DOCKER_DIRS', () => {
+    const without = renderProject(['compose'], VARS).files.get('.github/dependabot.yml');
+    assert.match(without, /package-ecosystem: docker-compose\n {4}directory: \/\n/);
+    assert.doesNotMatch(without, /package-ecosystem: docker\n/);
+    const withDirs = renderProject(['compose'], { ...VARS, DOCKER_DIRS: 'backend' }).files.get('.github/dependabot.yml');
+    assert.match(withDirs, /package-ecosystem: docker\n {4}directories: \["\/backend"\]/);
+  });
+  test('seeds an allowlist .dockerignore and .env.example, and the docs follow COMPOSE_FILE', () => {
+    const { files, owned } = renderProject(['compose'], { ...VARS, COMPOSE_FILE: 'docker-compose.yml' });
+    assert.match(files.get('.dockerignore'), /^\*$/m);
+    assert.ok(owned.has('.dockerignore') && owned.has('.env.example'));
+    assert.match(files.get('.github/workflows/ci.yml'), /COMPOSE_FILE: docker-compose\.yml\n/);
+    assert.match(files.get('docs/recipes.md'), /validates `docker-compose\.yml`/);
+    assert.match(files.get('AGENTS.md'), /never `-v`/);
+    const { allow, deny } = JSON.parse(files.get('.claude/settings.json')).permissions;
+    assert.ok(allow.includes('Edit(docker-compose.yml)') && allow.includes('Edit(.env.example)'));
+    assert.ok(deny.includes('Bash(docker compose down*-v*)'));
+    assert.ok(!allow.some((rule) => /^Bash\(docker compose \*\)$/.test(rule)), 'no blanket docker compose rule');
+  });
+  test('without compose the Compose parts stay out', () => {
+    const { files } = renderProject(['ts'], { ...VARS, DOCKER_DIRS: 'backend' });
+    assert.doesNotMatch(files.get('.github/workflows/ci.yml'), /docker compose/);
+    assert.doesNotMatch(files.get('docs/recipes.md'), /### Compose/);
+    assert.ok(!files.has('.dockerignore') && !files.has('.env.example'));
+  });
+  test('rejects a COMPOSE_FILE that is not a Compose file at the root', () => {
+    for (const bad of ['deploy/compose.yaml', 'compose.json', 'my-compose.yml', '']) {
+      assert.throws(() => renderProject(['compose'], { ...VARS, COMPOSE_FILE: bad }), /COMPOSE_FILE/, bad);
+    }
+  });
+});
+
 describe('apply-github-settings.sh', () => {
   test('renders to valid bash with the repository and the allowed actions in every combination', () => {
     combinations().forEach((modules, index) => {

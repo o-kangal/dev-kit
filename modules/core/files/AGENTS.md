@@ -43,6 +43,11 @@ Always run these commands from the repository root:
 - **Python Tests:** `uv {{#PY_DIR}}--directory {{PY_DIR}} {{/PY_DIR}}run pytest`
 - **Python Audit:** `uv {{#PY_DIR}}--directory {{PY_DIR}} {{/PY_DIR}}run pip-audit`
 {{/python}}
+{{#compose}}
+- **Compose Check:** `docker compose --env-file .env.example config --quiet` (CI also rejects ports beyond `127.0.0.1` and `env_file`)
+- **Compose Build:** `docker compose build --pull`
+- **Compose Run:** `docker compose up --build --wait`, stopped with `docker compose down` (never `-v`: it deletes the volumes and their data)
+{{/compose}}
 {{^ts}}
 {{^rust}}
 {{^python}}
@@ -74,6 +79,10 @@ Always run these commands from the repository root:
 {{#rust}}
 - **DO NOT** install crates with `cargo add` (denied). Write them into `Cargo.toml` by hand at a current version (`cargo search <crate>`), under a license `deny.toml` allows.
 {{/rust}}
+{{#compose}}
+- **DO NOT** publish a Compose port beyond `127.0.0.1` or use `env_file` (CI fails on both). Pass a service only the variables it reads under `environment:`, and add each new one to `.env.example` with a placeholder.
+- **DO NOT** pin an image by tag alone, in the Compose file or a Dockerfile. Use the exact tag plus the index digest (`docs/recipes.md`, "Docker images").
+{{/compose}}
 - **DO NOT** pin a GitHub Action by tag. Pin it to a full commit SHA with the tag in a comment; Dependabot keeps the pins current.
 - **DO NOT** add a third-party GitHub Action without telling the owner. GitHub blocks it until the owner lists it under `project.actions` in `.dev-kit.json` and applies `docs/github-settings.md`.
 - **DO NOT** commit secrets, tokens or `.env` files. gitleaks runs on every push.

@@ -14,8 +14,11 @@ for (let mask = 0; mask < 2 ** optional.length; mask++) {
   execFileSync('git', ['init', '-q', dir]);
   console.log(dir);
 }
-// Variables that add jobs, rendered once with every module so they are linted too.
-const dir = join(out, 'all+docker');
-init(dir, { modules: optional, vars: { ...vars, DOCKER_DIRS: 'backend .' }, log: () => {} });
-execFileSync('git', ['init', '-q', dir]);
-console.log(dir);
+// Variables that add jobs, rendered once with every module so they are linted too, and once
+// without compose, whose docker job then builds per directory.
+for (const [name, modules] of [['all+docker', optional], ['docker-dirs', optional.filter((name) => name !== 'compose')]]) {
+  const dir = join(out, name);
+  init(dir, { modules, vars: { ...vars, DOCKER_DIRS: 'backend .' }, log: () => {} });
+  execFileSync('git', ['init', '-q', dir]);
+  console.log(dir);
+}

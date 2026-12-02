@@ -7,6 +7,11 @@ All notable changes to the kit. The format follows [Keep a Changelog](https://ke
 ### Added
 
 - `install.sh` started from a file manager ("Run as a Program") stays readable. When the file manager opens a terminal for it (GNOME Files does), the window no longer closes the moment the installer ends: it waits for Enter. When the file manager starts it without one, it reopens itself in the first terminal emulator found (Ptyxis, GNOME Console, GNOME Terminal, Konsole, Xfce Terminal, xterm) and waits there; with none installed, a desktop notification (`notify-send`) says to run it from a terminal. It never reopens under CI or Claude Code, or when its output goes to a pipe or a file. The new `--wait` option keeps any run open until Enter.
+- New `compose` module for Docker Compose projects. CI's `docker` job validates `COMPOSE_FILE` (default `compose.yaml`) with the variables of `.env.example`, fails on a port published beyond `127.0.0.1` and on `env_file`, and builds every image through Compose, so Dockerfiles built from the repository root are covered too. Dependabot gets a `docker-compose` entry for the file's `image:` lines, with the same ignore rules as `docker`. Project-owned seeds: an allowlist `.dockerignore` and `.env.example`. Permissions allow `docker compose` config, build, up, ps, logs and down, and deny `down -v` and volume removal. `docs/recipes.md` gains "Compose" (ports, per-service variables, healthchecks, least privilege, data), and `AGENTS.md` gains the Compose commands and two guardrails; `AGENTS.md` is project-owned: apply those by hand.
+
+### Changed
+
+- `DOCKER_DIRS` now means the directories that hold a Dockerfile. Without `compose`, CI builds each one as its own context, as before; with `compose`, the one `docker` job builds through Compose and `DOCKER_DIRS` only tells Dependabot where the Dockerfiles are.
 
 ## [0.3.0] - 2026-12-02
 
