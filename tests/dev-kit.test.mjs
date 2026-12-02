@@ -220,6 +220,32 @@ describe('ts', () => {
   });
 });
 
+describe('cloudflare-pages', () => {
+  const PAGES_VARS = { ...VARS, DIST_DIR: 'dist' };
+  test('FUNCTIONS allows editing them and adds the Workers tsconfig only with ts', () => {
+    const plain = renderProject(['cloudflare-pages', 'ts'], PAGES_VARS).files;
+    assert.ok(!plain.has('functions/tsconfig.json'));
+    assert.ok(!JSON.parse(plain.get('.claude/settings.json')).permissions.allow.includes('Edit(functions/**)'));
+    const withTs = renderProject(['cloudflare-pages', 'ts'], { ...PAGES_VARS, FUNCTIONS: 'true' }).files;
+    assert.deepEqual(JSON.parse(withTs.get('functions/tsconfig.json')).compilerOptions.types, ['@cloudflare/workers-types']);
+    assert.ok(JSON.parse(withTs.get('.claude/settings.json')).permissions.allow.includes('Edit(functions/**)'));
+    assert.ok(!renderProject(['cloudflare-pages'], { ...PAGES_VARS, FUNCTIONS: 'true' }).files.has('functions/tsconfig.json'));
+  });
+  test('.wrangler/ is ignored', () => {
+    assert.match(renderProject(['cloudflare-pages'], PAGES_VARS).files.get('.gitignore'), /^\.wrangler\/$/m);
+    assert.doesNotMatch(renderProject([], VARS).files.get('.gitignore'), /wrangler/);
+  });
+  test('check-live reads the headers _headers sets for every path and reports the missing ones', async () => {
+    const dir = join(scratch, 'check-live');
+    init(dir, { modules: ['cloudflare-pages'], vars: PAGES_VARS, log: quiet });
+    const { headersForEveryPath, missingHeaders } = await import(join(dir, 'scripts/check-live.mjs'));
+    const expected = headersForEveryPath('# comment\n/*\n  X-Content-Type-Options: nosniff\n  Content-Security-Policy: default-src \'self\'\n\n/assets/*\n  Cache-Control: immutable\n');
+    assert.deepEqual(expected, [['x-content-type-options', 'nosniff'], ['content-security-policy', "default-src 'self'"]]);
+    assert.deepEqual(missingHeaders(new Headers({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src *" }), expected), ['content-security-policy']);
+    assert.deepEqual(missingHeaders(new Headers(), []), []);
+  });
+});
+
 describe('DOCKER_DIRS', () => {
   const files = (DOCKER_DIRS) => renderProject(['cloudflare-pages'], { ...VARS, DOCKER_DIRS }).files;
   test('is off by default', () => {

@@ -1,10 +1,34 @@
 {
   "description": "Deploy a static site to Cloudflare Pages from CI (Direct Upload with wrangler), then check the live page is exactly the built one. Works with any stack: plain HTML/CSS/JS without a build, or any build command that writes a directory.",
   "vars": {
-    "SITE_URL": { "description": "Production URL without a trailing slash, e.g. https://okangal.com" },
-    "CF_PROJECT": { "description": "Cloudflare Pages project name, e.g. portfolio" },
-    "BUILD_COMMAND": { "description": "Command that builds the site, e.g. `pnpm run build`; empty when the files are deployed as they are", "default": "" },
-    "DIST_DIR": { "description": "Directory that is deployed: the build output, or the folder holding the pages when there is no build (never the repository root)", "default": "dist" }
+    "SITE_URL": {
+      "description": "Production URL without a trailing slash, e.g. https://okangal.com"
+    },
+    "CF_PROJECT": {
+      "description": "Cloudflare Pages project name, e.g. portfolio"
+    },
+    "BUILD_COMMAND": {
+      "description": "Command that builds the site, e.g. `pnpm run build`; empty when the files are deployed as they are",
+      "default": ""
+    },
+    "DIST_DIR": {
+      "description": "Directory that is deployed: the build output, or the folder holding the pages when there is no build (never the repository root)",
+      "default": "dist"
+    },
+    "FUNCTIONS": {
+      "description": "`true` when the site has Pages Functions in `functions/` at the repository root (wrangler reads them from the directory it runs in): allows editing them and, with `ts`, adds `functions/tsconfig.json`. Empty for a static site",
+      "default": "",
+      "pattern": "^$|^true$"
+    }
   },
-  "owned": ["docs/deploy.md"]
+  "owned": [
+    "docs/deploy.md",
+    "functions/tsconfig.json"
+  ],
+  "when": {
+    "functions/tsconfig.json": [
+      "FUNCTIONS",
+      "ts"
+    ]
+  }
 }

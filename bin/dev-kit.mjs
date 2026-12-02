@@ -194,8 +194,9 @@ export function renderProject(names, given, { settings = true, extras = {} } = {
   for (const mod of mods) {
     const root = join(mod.dir, 'files');
     for (const path of filesUnder(root)) {
-      // `when` in module.json renders a file only while a variable is set: { ".prettierrc.json": "PRETTIER" }.
-      if (path in mod.when && vars[mod.when[path]] === '') continue;
+      // `when` in module.json renders a file only while its conditions hold: a variable that is set
+      // or a module that is enabled, e.g. { ".prettierrc.json": "PRETTIER", "x.json": ["FUNCTIONS", "ts"] }.
+      if (path in mod.when && ![mod.when[path]].flat().every((name) => (/^[a-z]/.test(name) ? enabled.has(name) : vars[name] !== ''))) continue;
       if (owner.has(path)) throw new KitError(`${path} comes from both ${owner.get(path)} and ${mod.name}.`);
       owner.set(path, mod.name);
       files.set(path, render(readFileSync(join(root, path), 'utf8'), enabled, vars, `modules/${mod.name}/files/${path}`));

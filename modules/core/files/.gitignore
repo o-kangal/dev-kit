@@ -12,6 +12,11 @@ dist/
 target/
 {{/rust}}
 
+{{#cloudflare-pages}}
+# wrangler's local state and bundles (`wrangler pages dev`)
+.wrangler/
+
+{{/cloudflare-pages}}
 # Test & coverage
 coverage/
 

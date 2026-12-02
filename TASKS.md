@@ -41,8 +41,9 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
    than by a note someone may forget.
 4. **Prettier in `ts` (before Task 8):** ✅ Resolved 2026-12-02: a variable, `PRETTIER`, so every
    project gets the same tested setup and the ignore list follows the kit's files by itself.
-5. **Pages Functions (before Task 9):** a variable (`FUNCTIONS_DIR`, empty by default) bringing
-   the permission, `functions/tsconfig.json` and the typecheck note?
+5. **Pages Functions (before Task 9):** ✅ Resolved 2026-12-02: a variable. It became `FUNCTIONS`
+   (`true` or empty) rather than `FUNCTIONS_DIR`, because `wrangler pages deploy` has no option for
+   the Functions directory and always reads `functions/` from where it runs.
 6. **Python module shape (before Task 10):** `PY_DIR` like `TS_DIR`; pydantic's mypy plugin always
    or only on request; which tool versions (uv, ruff, mypy, pytest, pip-audit) to pin.
 
@@ -259,7 +260,7 @@ for dir in "$out"/*/; do docker run --rm -v "$dir:/repo" -w /repo docker.io/rhys
 ---
 
 ### Task 9: `cloudflare-pages` module
-- **Status:** ⏳ Pending
+- **Status:** ✅ Completed (2026-12-02)
 - **Type:** Code + Docs
 - **Human Step:** None
 - **Read-Only Context Files:** `modules/cloudflare-pages/module.json`

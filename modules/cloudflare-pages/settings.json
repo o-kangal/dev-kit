@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+{{#FUNCTIONS}}
+      "Edit(functions/**)"
+{{/FUNCTIONS}}
+    ]
+  }
+}

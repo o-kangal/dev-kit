@@ -1,11 +1,13 @@
 // After a deploy, checks that {{SITE_URL}} serves exactly the files we built: Cloudflare features
-// (email obfuscation, Web Analytics, …) rewrite pages and inject scripts. Pages are requested like
+// (email obfuscation, Web Analytics, …) rewrite pages and inject scripts. When the build has a
+// `_headers` file, each page must also carry the headers it sets for every path (`/*`), so a
+// `_headers` lost from the build is caught. Pages are requested like
 // a browser, since some injections only target browsers. One injection is known and tolerated: the
 // bot detection snippet of the Free plan, which cannot be switched off there and which a CSP with
 // `script-src 'self'` stops before it runs. When Cloudflare changes its text, this check fails
 // until the new version is reviewed and added below. Run from the repository root after the build:
 // `node scripts/check-live.mjs` (plain JavaScript, so it runs in any stack).
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 /**
  * Cloudflare's JavaScript detections snippet, appended before `</body>`, in the versions seen so
@@ -40,6 +42,34 @@ export function withoutToleratedInjection(html) {
   return known ? html.replace(known, '') : html;
 }
 
+/**
+ * The headers a Cloudflare Pages `_headers` file sets for every path (the `/*` rule), as
+ * lower-case name and value. @param {string} text @returns {[string, string][]}
+ */
+export function headersForEveryPath(text) {
+  /** @type {[string, string][]} */
+  const headers = [];
+  let forEveryPath = false;
+  for (const line of text.split('\n')) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    if (!/^\s/.test(line)) {
+      forEveryPath = line.trim() === '/*';
+      continue;
+    }
+    const colon = line.indexOf(':');
+    if (forEveryPath && colon > 0) headers.push([line.slice(0, colon).trim().toLowerCase(), line.slice(colon + 1).trim()]);
+  }
+  return headers;
+}
+
+/** The expected headers a response lacks or carries with another value. @param {Headers} actual @param {[string, string][]} expected */
+export function missingHeaders(actual, expected) {
+  return expected.filter(([name, value]) => actual.get(name) !== value).map(([name]) => name);
+}
+
+const HEADERS_FILE = '{{DIST_DIR}}/_headers';
+const EXPECTED_HEADERS = existsSync(HEADERS_FILE) ? headersForEveryPath(readFileSync(HEADERS_FILE, 'utf8')) : [];
+
 /** Live URL and the built file it must equal. Add every page the site has. */
 /** @type {readonly (readonly [string, string])[]} */
 const PAGES = [
@@ -51,23 +81,33 @@ const BROWSER = {
   Accept: 'text/html,application/xhtml+xml',
 };
 
-/** @param {string} url @param {string} file @returns {Promise<boolean>} */
-async function matches(url, file) {
+/** What is wrong with the live page, or nothing. @param {string} url @param {string} file @returns {Promise<string[]>} */
+async function problems(url, file) {
   const built = readFileSync(file, 'utf8');
+  /** @type {string[]} */
+  let found = [];
   // A fresh deploy can take a few seconds to reach every edge.
   for (let attempt = 0; attempt < 6; attempt++) {
     const response = await fetch(`${url}?deploy-check=${String(Date.now())}`, { headers: BROWSER, cache: 'no-store' });
-    if (response.ok && withoutToleratedInjection(await response.text()) === built) return true;
+    found = [];
+    if (!response.ok) found.push(`status ${String(response.status)}`);
+    else if (withoutToleratedInjection(await response.text()) !== built) {
+      found.push(`it is not the page we built (${file}): Cloudflare rewrites it. Look for /cdn-cgi/ or cloudflareinsights in it`);
+    }
+    const missing = missingHeaders(response.headers, EXPECTED_HEADERS);
+    if (missing.length) found.push(`headers from ${HEADERS_FILE} missing or different: ${missing.join(', ')}`);
+    if (!found.length) return [];
     await new Promise((resolve) => setTimeout(resolve, 10_000));
   }
-  return false;
+  return found;
 }
 
 async function main() {
   for (const [url, file] of PAGES) {
-    if (await matches(url, file)) console.log(`ok ${url}`);
+    const found = await problems(url, file);
+    if (!found.length) console.log(`ok ${url}${EXPECTED_HEADERS.length ? ` (and ${String(EXPECTED_HEADERS.length)} headers)` : ''}`);
     else {
-      console.error(`::error::${url} is not the page we built (${file}): Cloudflare rewrites it. Look for /cdn-cgi/ or cloudflareinsights in it.`);
+      for (const problem of found) console.error(`::error::${url}: ${problem}.`);
       process.exitCode = 1;
     }
   }
