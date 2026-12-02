@@ -67,6 +67,10 @@ show 'Dependabot security updates' "$R/automated-security-fixes" '.enabled'
 show 'merge' "$R" '"squash \(.allow_squash_merge), merge commit \(.allow_merge_commit), rebase \(.allow_rebase_merge), delete merged branches \(.delete_branch_on_merge)"'
 if [ "$visibility" = public ]; then
   show 'rulesets' "$R/rulesets" '[.[].name] | join(", ")'
+  main_id=$(gh api "$R/rulesets" --jq '.[] | select(.name == "Protect main") | .id' 2>/dev/null || true)
+  if [ -n "$main_id" ]; then
+    show 'main ruleset' "$R/rulesets/$main_id" '"\([.rules[].type] | join(", ")); required checks: \([.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context] | join(", "))"'
+  fi
   show 'secret scanning' "$R" '"\(.security_and_analysis.secret_scanning.status), push protection \(.security_and_analysis.secret_scanning_push_protection.status)"'
   show 'private vulnerability reporting' "$R/private-vulnerability-reporting" '.enabled'
   show 'fork PR approval' "$R/actions/permissions/fork-pr-contributor-approval" '.approval_policy'

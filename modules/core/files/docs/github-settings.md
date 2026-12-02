@@ -24,11 +24,13 @@ Rulesets are free only on public repositories (or paid plans).
 
 | Setting | Command |
 |---|---|
-| Ruleset for `main`: no deletion, no force-push, linear history, signed commits | `gh api -X POST $R/rulesets --input .github/rulesets/main.json` |
+| Ruleset for `main`: no deletion, no force-push, linear history, signed commits; changes only through pull requests (squash, no approval needed) whose CI checks pass; no new high or critical CodeQL alert | `gh api -X POST $R/rulesets --input .github/rulesets/main.json` |
 | Ruleset for `v*` tags: no deletion, no moving, signed | `gh api -X POST $R/rulesets --input .github/rulesets/release-tags.json` |
 | Private vulnerability reporting (`SECURITY.md` points to it) | `gh api -X PUT $R/private-vulnerability-reporting` |
 | Secret scanning and push protection | `gh api -X PATCH $R --input -` with `{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}` |
 | Workflow runs from first-time and external contributors need approval | `gh api -X PUT $R/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors` |
+
+The required checks are CI's jobs, by name, reported by GitHub Actions (`integration_id` 15368), so a status from anywhere else doesn't count. Deploy isn't one: it never runs on a pull request, and a required check that never reports blocks every merge. When a job is added to or renamed in `ci.yml`, the ruleset follows (the kit's tests keep them in step); apply it again with the script. How work reaches `main`: "One pull request per task" in [`recipes.md`](recipes.md).
 
 The rulesets have no bypass actors, so nobody, the owner included, can delete or move a `v*` tag while they are active. Check a tag before pushing it; to remove a wrong one, disable the tag ruleset, delete the tag, and enable it again.
 
@@ -53,7 +55,13 @@ Everything in the history becomes visible, so check it first:
 2. Author and committer addresses: `git log --format='%ae%n%ce' | sort -u`. A personal address stays visible; decide before going public.
 3. Names of other projects, clients or people that shouldn't be public: `git log -p --all | grep -inE '<names>'`, with the names the owner lists.
 
-Then, in this order: `gh repo edit {{REPO}} --visibility public --accept-visibility-change-consequences`, and `bash scripts/apply-github-settings.sh` again, which now adds the rulesets, secret scanning with push protection, private vulnerability reporting and fork-PR approval for all external contributors. CodeQL starts analyzing on the next push.
+Then, in this order:
+
+1. `gh repo edit {{REPO}} --visibility public --accept-visibility-change-consequences`.
+2. `gh workflow run codeql.yml --ref main`, and wait until it passes: the `main` ruleset needs CodeQL results for `main` before any pull request can merge.
+3. `bash scripts/apply-github-settings.sh` again, which now adds the rulesets, secret scanning with push protection, private vulnerability reporting and fork-PR approval for all external contributors.
+
+From then on, changes reach `main` only through pull requests.
 
 ## Commit signing
 

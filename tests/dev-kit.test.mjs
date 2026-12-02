@@ -99,6 +99,14 @@ describe('every module combination', () => {
       // Every project audits its workflows, and a deploy waits for that audit.
       assert.match(ci, /^ {2}workflows:\n {4}name: Workflow audit \(zizmor\)$/m);
       if (enabled.includes('cloudflare-pages')) assert.match(ci, /^ {6}- security\n {6}- workflows\n/m);
+      // A pull request needs exactly CI's jobs, by name and from GitHub Actions; never Deploy, which
+      // doesn't run on pull requests, so requiring it would block every merge.
+      const jobs = [...ci.matchAll(/^ {2}([\w-]+):\n {4}name: (.+)$/gm)].filter(([, id]) => id !== 'deploy').map(([, , name]) => name);
+      const { rules } = JSON.parse(files.get('.github/rulesets/main.json'));
+      const checks = rules.find((rule) => rule.type === 'required_status_checks').parameters.required_status_checks;
+      assert.deepEqual(checks.map((check) => check.context).sort(), jobs.sort());
+      assert.ok(checks.every((check) => check.integration_id === 15368), 'every required check must come from GitHub Actions');
+      assert.deepEqual(rules.find((rule) => rule.type === 'pull_request').parameters.allowed_merge_methods, ['squash']);
       assert.equal(files.has('.github/workflows/deploy.yml'), enabled.includes('cloudflare-pages'));
       assert.equal(files.has('.github/workflows/release.yml'), enabled.includes('tauri'));
       // Every action is pinned to a full commit SHA.
@@ -180,6 +188,17 @@ function bashRuleMatches(rule, command) {
   const bare = pattern.endsWith(' *') && pattern.indexOf('*') === pattern.length - 1 && pattern.slice(0, -2) === command;
   return bare || regex(pattern).test(command);
 }
+
+describe("the kit's own ruleset", () => {
+  test('requires exactly the jobs of its CI, from GitHub Actions', () => {
+    const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+    const jobs = [...ci.matchAll(/^ {2}([\w-]+):\n {4}name: (.+)$/gm)].map(([, , name]) => name);
+    const { rules } = JSON.parse(readFileSync(new URL('../.github/rulesets/main.json', import.meta.url), 'utf8'));
+    const checks = rules.find((rule) => rule.type === 'required_status_checks').parameters.required_status_checks;
+    assert.deepEqual(checks.map((check) => check.context).sort(), jobs.sort());
+    assert.ok(checks.every((check) => check.integration_id === 15368));
+  });
+});
 
 describe('destructive commands', () => {
   // Every module at once, so their allow rules are checked against the denies too.

@@ -123,18 +123,31 @@ Force-pushing is denied and the `main` ruleset blocks non-fast-forward pushes. W
 2. Push the result under a new branch name (`feat/x-2`) and open a new PR.
 3. Close the old PR with a comment that links the new one.
 
-## Releases on a branch
+## One pull request per task
 
-For a release that collects several tasks:
+`main` takes changes only through pull requests, merged with squash, after CI's checks pass (the `main` ruleset, `docs/github-settings.md`). Each task gets its own branch and PR, so `main` keeps one signed commit per task.
 
-1. One branch, `feat/<version>`, with a draft PR whose body holds a checklist with one line per task.
-2. Each task is committed and pushed to that branch after approval, and ticked in the PR body.
-3. The release commit (CHANGELOG section with the date, version files) goes on the same branch; then mark the PR ready.
-4. Give the owner the merge command with an explicit subject and body, otherwise the squash message concatenates every commit message:
+1. Before the task's first edit, branch from an up-to-date `main`: `git switch main && git pull --ff-only && git switch -c <type>/<short-name>` (`feat/`, `fix/`, `chore/`, `docs/`, `ci/`).
+2. After the owner approves the commit message: commit, `git push -u origin <branch>`, then open the PR with the same text:
    ```bash
-   gh pr merge <N> --squash --subject "feat: release <version> (#<N>)" --body "<summary>"
+   gh pr create --base main --title "<commit subject>" --body "<commit body>"
    ```
-5. Before the owner tags, wait until CI and CodeQL are green on `main` for the merge commit (see "Watching CI after a push").
+3. Watch the PR's checks (`gh pr checks <N> --watch`) and report the result. A failure is fixed on the same branch with a new commit after approval; never force-push.
+4. Give the owner the merge command with the subject and body written out, otherwise the squash message concatenates every commit message on the branch:
+   ```bash
+   gh pr merge <N> --squash --subject "<commit subject> (#<N>)" --body "<commit body>"
+   ```
+5. After the merge: `git switch main && git pull --ff-only`, then watch CI on `main` (see "Watching CI after a push"). GitHub deletes the merged branch; delete the local one as in "Cleaning up branches after squash merges".
+
+The next task starts from the updated `main`. Never stack a task's branch on another task's unmerged branch.
+
+## Releases
+
+Tasks reach `main` through their own pull requests. The release is one more:
+
+1. A `release/<version>` branch with the release commit only: the dated CHANGELOG section and the version files.
+2. Its PR goes through the steps above; the subject is `chore: release <version>`.
+3. Before the owner tags the merged commit, wait until CI and CodeQL are green on `main` (see "Watching CI after a push").
 
 {{#tauri}}
 ## Desktop releases
@@ -160,7 +173,7 @@ Pitfalls:
 {{/tauri}}
 ## Cleaning up branches after squash merges
 
-`git branch -d` refuses squash-merged branches, because their commits never reached `main`. Delete only branches whose tip is exactly what the PR merged:
+`git branch -d` refuses squash-merged branches, because their commits never reached `main` as they are. Delete only branches whose tip is exactly what the PR merged:
 
 ```bash
 git fetch --prune

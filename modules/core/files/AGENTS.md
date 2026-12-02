@@ -123,4 +123,4 @@ Tasks come from `TASKS.md`, one at a time (the `next-task` skill runs this loop)
 2. **Plan & Boundary Check:** List the files you'll touch; stay inside the task's Target Files; check the invariants above.
 3. **Implementation:** Clean, minimal code. No dead code, no premature abstractions. Tests for the rules the task names.
 4. **Verification:** Run the task's Verification commands, then the repo-wide checks above. Zero errors, zero new warnings.
-5. **Report & Commit:** Mark the task completed in TASKS.md, report, propose a conventional commit message and wait for approval before committing and pushing.
+5. **Report & Commit:** Mark the task completed in TASKS.md, report, propose a conventional commit message and wait for approval before committing. The task's branch then goes to `main` through a pull request that the owner squash-merges once CI passes.

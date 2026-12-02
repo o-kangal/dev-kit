@@ -129,10 +129,11 @@ Report: modules, files created and kept, what you filled, what is still open. Th
 1. Before the first commit: commit identity and SSH signing, if `git config commit.gpgsign` isn't `true` or a public repository would record a personal email address. Prefer the repository's local config, and give the exact commands from `docs/github-settings.md`. The `main` ruleset rejects unsigned commits.
 2. Tools reported missing in step 1.
 3. Without a remote: the filled-in command, with the description and, if there is one, the site URL: `gh repo create <REPO> --public|--private --source=. --remote=origin --description "<DESCRIPTION>" --homepage <SITE_URL>`.
-4. `! bash scripts/apply-github-settings.sh`, which applies `docs/github-settings.md` and reads it back (the public-only settings once the repository is public; rerun it after making it public). Before it, say in 1–2 sentences what it changes.
-5. `docs/deploy.md` one-time setup when `cloudflare-pages` is enabled.
+4. `docs/deploy.md` one-time setup when `cloudflare-pages` is enabled.
 
-Propose one conventional commit (`chore: set up dev-kit <version>`) and wait for approval. If pushing to `main` deploys (an existing Git integration), say so before pushing.
+Propose one conventional commit (`chore: set up dev-kit <version>`) and wait for approval. This first commit goes straight to `main`. If pushing to `main` deploys (an existing Git integration), say so before pushing.
+
+Then the last user step: `! bash scripts/apply-github-settings.sh`, which applies `docs/github-settings.md` and reads it back (the public-only settings, rulesets included, once the repository is public; rerun it after making it public, as in "Making the repository public"). Before it, say in 1–2 sentences what it changes. It comes after the first push because the `main` ruleset accepts changes only through pull requests: from then on every task goes through one ("One pull request per task" in `docs/recipes.md`).
 
 ## add / remove
 
